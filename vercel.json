@@ -19,6 +19,7 @@
     "APP_DEBUG": "false",
     "APP_URL": "https://choi-atk.vercel.app",
     "ASSET_URL": "https://choi-atk.vercel.app",
+    "CLOUDINARY_URL": "cloudinary://755436297292997:0W5LkNHEjlddUeBXnWJsrNyOh_Y@ty8dbo2n",
     "APP_CONFIG_CACHE": "/tmp/storage/framework/cache/config.php",
     "APP_EVENTS_CACHE": "/tmp/storage/framework/cache/events.php",
     "APP_PACKAGES_CACHE": "/tmp/storage/framework/cache/packages.php",

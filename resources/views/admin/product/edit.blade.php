@@ -156,7 +156,7 @@
                                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Foto Produk</label>
                                 @if($product->foto)
                                     <div class="flex items-center gap-4 mb-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                                        <img src="{{ asset('storage/' . $product->foto) }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200">
+                                        <img src="{{ $product->foto_url }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200">
                                         <p class="text-xs text-slate-500">Upload foto baru untuk mengganti foto saat ini.</p>
                                     </div>
                                 @endif

@@ -178,7 +178,7 @@
                             {{-- Foto Produk --}}
                             <div class="relative overflow-hidden">
                                 @if($product->foto)
-                                    <img src="{{ asset('storage/' . $product->foto) }}"
+                                    <img src="{{ $product->foto_url }}"
                                         class="w-full h-36 sm:h-44 object-cover group-hover:scale-105 transition-transform duration-300">
                                 @else
                                     <div class="w-full h-36 sm:h-44 bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">

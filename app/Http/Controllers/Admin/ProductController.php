@@ -77,11 +77,16 @@ class ProductController extends Controller
             'harga', 'stok', 'stok_minimum'
         ]);
 
-        // Kalau ada foto yang diupload, simpan dulu fotonya
+        // Kalau ada foto yang diupload, simpan ke Cloudinary atau storage lokal
         if ($request->hasFile('foto')) {
-            // store('products', 'public') → simpan di storage/app/public/products/
-            // dan diubah namanya sama laravel biar ga bentrok
-            $data['foto'] = $request->file('foto')->store('products', 'public');
+            if (env('CLOUDINARY_URL')) {
+                $upload = cloudinary()->uploadApi()->upload($request->file('foto')->getRealPath(), [
+                    'folder' => 'choi_atk/products',
+                ]);
+                $data['foto'] = $upload['secure_url'];
+            } else {
+                $data['foto'] = $request->file('foto')->store('products', 'public');
+            }
         }
 
         //Perintah Eloquent untuk memasukkan seluruh isi array $data menjadi baris data produk baru di tabel products di database
@@ -116,10 +121,15 @@ class ProductController extends Controller
         ]);
 
         // Kalau ada foto baru diupload, ganti fotonya
-        if ($request->hasFile('foto')) { // Jika admin mengupload foto baru, maka simpan foto baru tersebut dan update path-nya di database, jika tidak ada foto baru yang diupload, maka biarkan path foto lama tetap tersimpan di database
-            $data['foto'] = $request->file('foto')->store('products', 'public');
-            // Simpan foto baru di storage/app/public/products/ dan simpan path-nya di $data['foto']
-            // untuk diupdate ke database
+        if ($request->hasFile('foto')) {
+            if (env('CLOUDINARY_URL')) {
+                $upload = cloudinary()->uploadApi()->upload($request->file('foto')->getRealPath(), [
+                    'folder' => 'choi_atk/products',
+                ]);
+                $data['foto'] = $upload['secure_url'];
+            } else {
+                $data['foto'] = $request->file('foto')->store('products', 'public');
+            }
         }
 
         // is_aktif pakai checkbox — kalau dicentang ada, kalau tidak dicentang tidak ada di request

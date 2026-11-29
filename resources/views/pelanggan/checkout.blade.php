@@ -82,7 +82,7 @@
                                             <div class="flex items-center gap-4 px-6 py-4">
                                                 <div class="w-14 h-14 rounded-xl overflow-hidden bg-blue-50 border border-blue-100 shrink-0 flex items-center justify-center">
                                                     @if($item->product->foto)
-                                                        <img src="{{ asset('storage/' . $item->product->foto) }}" class="w-full h-full object-cover">
+                                                        <img src="{{ $item->product->foto_url }}" class="w-full h-full object-cover">
                                                     @else
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-6 h-6 text-blue-300">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />

@@ -198,7 +198,7 @@
                                         <td class="px-6 py-4">
                                             <div class="flex items-center gap-3.5">
                                                 @if($product->foto)
-                                                    <img src="{{ asset('storage/' . $product->foto) }}" class="w-11 h-11 rounded-xl object-cover border border-slate-100 shadow-sm">
+                                                    <img src="{{ $product->foto_url }}" class="w-11 h-11 rounded-xl object-cover border border-slate-100 shadow-sm">
                                                 @else
                                                     <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-blue-400">
