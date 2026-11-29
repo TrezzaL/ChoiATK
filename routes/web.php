@@ -21,6 +21,16 @@ use App\Http\Controllers\Admin\HutangController;
 // resource untuk membuat route otomatis berdasarkan konvensi RESTful (index, create, store, show, edit, update, destroy)
 // patch untuk update data, delete untuk menghapus data, get untuk menampilkan halaman, post untuk menyimpan data
 // put untuk update data, delete untuk menghapus data, get untuk menampilkan halaman, post untuk menyimpan data
+Route::get('/version-check', function () {
+    return response()->json([
+        'version' => 'v2-https-fix',
+        'is_secure' => request()->isSecure(),
+        'scheme' => request()->getScheme(),
+        'url' => url('/'),
+        'asset' => asset('build/test.css'),
+    ]);
+});
+
 Route::get('/', function () {
     return redirect()->route('landing');
 });
