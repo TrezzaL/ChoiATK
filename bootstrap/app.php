@@ -11,6 +11,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         // Daftarkan alias middleware untuk IsAdmin dan IsPelanggan agar bisa digunakan di route dengan nama 'admin' dan 'pelanggan'
         $middleware->alias([
             'admin' => App\Http\Middleware\IsAdmin::class,

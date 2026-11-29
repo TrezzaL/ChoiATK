@@ -1,5 +1,8 @@
 <?php
 
+// Paksa HTTPS di lingkungan serverless Vercel
+$_SERVER['HTTPS'] = 'on';
+
 // Pastikan direktori storage di /tmp dibuat saat serverless lambda menyala
 $storageDirs = [
     '/tmp/storage/framework/views',
