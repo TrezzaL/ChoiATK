@@ -17,8 +17,8 @@
   "env": {
     "APP_ENV": "production",
     "APP_DEBUG": "false",
-    "APP_URL": "https://choi-atk.vercel.app",
-    "ASSET_URL": "https://choi-atk.vercel.app",
+    "APP_URL": "https://rizalcell.trezzal.my.id",
+    "ASSET_URL": "https://rizalcell.trezzal.my.id",
     "CLOUDINARY_URL": "cloudinary://755436297292997:0W5LkNHEjlddUeBXnWJsrNyOh_Y@ty8dbo2n",
     "APP_CONFIG_CACHE": "/tmp/storage/framework/cache/config.php",
     "APP_EVENTS_CACHE": "/tmp/storage/framework/cache/events.php",

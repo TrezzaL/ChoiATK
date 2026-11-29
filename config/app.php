@@ -52,9 +52,9 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'https://choi-atk.vercel.app'),
+    'url' => env('APP_URL', 'https://rizalcell.trezzal.my.id'),
 
-    'asset_url' => env('ASSET_URL', 'https://choi-atk.vercel.app'),
+    'asset_url' => env('ASSET_URL', 'https://rizalcell.trezzal.my.id'),
 
     /*
     |--------------------------------------------------------------------------
