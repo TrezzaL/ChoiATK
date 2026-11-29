@@ -7,7 +7,6 @@
     }
   },
   "buildCommand": "npm run build",
-  "outputDirectory": "public",
   "routes": [
     {
       "src": "/build/(.*)",
@@ -18,12 +17,8 @@
       "dest": "/public/storage/$1"
     },
     {
-      "src": "/favicon.ico",
-      "dest": "/public/favicon.ico"
-    },
-    {
-      "src": "/robots.txt",
-      "dest": "/public/robots.txt"
+      "src": "/(.*\\.(?:css|js|png|jpg|jpeg|gif|svg|ico|ttf|woff|woff2|eot|otf|webp|avif|txt))$",
+      "dest": "/public/$1"
     },
     {
       "src": "/(.*)",
