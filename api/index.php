@@ -10,6 +10,7 @@ $storageDirs = [
     '/tmp/storage/framework/sessions',
     '/tmp/storage/logs',
     '/tmp/storage/app/public',
+    '/tmp/storage/fonts',
 ];
 
 foreach ($storageDirs as $dir) {
