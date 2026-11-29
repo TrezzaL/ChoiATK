@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
+    // Menampilkan halaman keranjang belanja pelanggan
     public function index()
     {
         // Mengambil semua item keranjang milik user yang login beserta data produknya
@@ -24,6 +25,7 @@ class CartController extends Controller
         return view('pelanggan.cart.index', compact('cartItems', 'totalBelanja'));
     }
 
+    // Menambahkan produk ke keranjang belanja
     public function store(Request $request)
     {
         // 1. Validasi proteksi login untuk response AJAX & Biasa
@@ -76,13 +78,14 @@ class CartController extends Controller
         return redirect()->back()->with('success', 'Produk berhasil ditambahkan ke keranjang!');
     }
 
+    // Mengupdate jumlah produk di keranjang
     public function update(Request $request, $id)
     {
         $request->validate([
             'quantity' => 'required|integer|min:1',
         ]);
 
-        // Cari data keranjang secara MANUAL (Anti Gagal di Hosting)
+        // Cari data keranjang secara MANUAL
         $cart = Cart::findOrFail($id);
 
         // Pengecekan tanpa strict mode
@@ -90,6 +93,7 @@ class CartController extends Controller
             abort(403, 'Ini bukan keranjangmu bro!');
         }
 
+        // Update jumlah produk di keranjang
         $cart->quantity = $request->quantity;
         $cart->save();
 

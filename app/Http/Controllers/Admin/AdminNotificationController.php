@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request; // Pastikan untuk mengimpor Request untuk membuat fungsi yang diperlukan
-use App\Models\Order; // Pastikan untuk mengimpor model Order
 
 class AdminNotificationController extends Controller
 {
-    // Fungsi untuk menandai notifikasi sebagai sudah dibaca
+    // Fungsi untuk menandai notifikasi sebagai sudah dibaca kalo admin klik notifikasi
     public function read($id) // Pastikan untuk menerima parameter $id untuk mencari notifikasi yang tepat
     {
         // Cari notifikasi berdasarkan ID dan pastikan itu milik pengguna yang sedang login

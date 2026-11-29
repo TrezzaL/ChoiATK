@@ -17,7 +17,7 @@ class IsAdmin
     {
         // Cek apakah user sudah login dan memiliki role 'admin'
         if(auth()->check() && auth()->user()->role === 'admin') {
-            return $next($request); // Lanjutkan ke request berikutnya (controller)
+            return $next($request); // Lanjutkan ke request berikutnya (controller) yaitu admin dashboard atau halaman admin lainnya
         }
 
         // Jika bukan admin, redirect ke halaman utama dengan pesan error

@@ -39,7 +39,7 @@ class LaporanController extends Controller
 
     public function index()
     {
-        // ── 1. Statistik Box Atas (30 Hari Terakhir) ─────────────────────────
+        // ── 1. Statistik Box Atas ─────────────────────────
         $totalPendapatan   = $this->sumPendapatan();
         $totalOrderSelesai = $this->countSessions('selesai');
         $totalOrderPending = $this->countSessions('menunggu konfirmasi');

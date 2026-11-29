@@ -1,0 +1,19 @@
+<?php
+
+// Pastikan direktori storage di /tmp dibuat saat serverless lambda menyala
+$storageDirs = [
+    '/tmp/storage/framework/views',
+    '/tmp/storage/framework/cache/data',
+    '/tmp/storage/framework/sessions',
+    '/tmp/storage/logs',
+    '/tmp/storage/app/public',
+];
+
+foreach ($storageDirs as $dir) {
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+}
+
+// Forward request ke public/index.php
+require __DIR__ . '/../public/index.php';

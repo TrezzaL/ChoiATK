@@ -15,7 +15,7 @@ class CategoryController extends Controller
         //nya ada berapa, diurutkan nya dari paling terbaru ditambahkan
         $categories = Category::with('products')
         ->withCount('products')
-        ->latest()
+        ->latest() //dari terbaru ke yang terlama
         ->get();
 
         //dikembalikan ke view folder admin, folder category ke index.blade.php

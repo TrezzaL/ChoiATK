@@ -11,7 +11,6 @@ use App\Http\Controllers\Pelanggan\OrderController as PelangganOrder;
 use App\Http\Controllers\Pelanggan\CartController;
 use App\Http\Controllers\Pelanggan\KatalogController;
 use App\Http\Controllers\Admin\LaporanController;
-use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Models\Category;
 use App\Models\Product;
@@ -54,7 +53,7 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     // Product
     Route::resource('product', ProductController::class);
 
-    // Order Manual}
+    // Order Manual
     Route::get('/orders/create-manual', [AdminOrder::class, 'createManual'])->name('order.create_manual');
     Route::post('/orders/store-manual', [AdminOrder::class, 'storeManual'])->name('order.store_manual');
 

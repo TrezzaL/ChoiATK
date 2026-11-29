@@ -37,6 +37,8 @@ class OrderNotification extends Notification
      *
      * @return array<string, mixed>
      */
+
+    // Menyusun data notifikasi yang akan disimpan di database, menggunakan data yang diterima dari CartController
     public function toArray(object $notifiable): array
     {
         return [

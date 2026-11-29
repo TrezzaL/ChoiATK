@@ -10,6 +10,6 @@ class Category extends Model
     protected $fillable = ['nama', 'deskripsi'];
     public function products()
     {
-        return $this->hasMany(Product::class);
+        return $this->hasMany(Product::class); //relasi antara Category dan Product, menunjukkan bahwa setiap kategori dapat memiliki banyak produk terkait. Dengan menggunakan hasMany, kita dapat mengakses semua produk yang terkait dengan kategori tertentu.
     }
 }
