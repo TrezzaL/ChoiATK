@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use App\Models\Category;
 use App\Models\Product;
 
@@ -120,8 +122,10 @@ class ProductController extends Controller
         'harga', 'stok', 'stok_minimum'
         ]);
 
-        // Kalau ada foto baru diupload, ganti fotonya
+        // Kalau ada foto baru diupload, hapus foto lama dan ganti dengan foto baru
         if ($request->hasFile('foto')) {
+            $this->deleteFoto($product->foto);
+
             if (env('CLOUDINARY_URL')) {
                 $upload = cloudinary()->uploadApi()->upload($request->file('foto')->getRealPath(), [
                     'folder' => 'choi_atk/products',
@@ -143,8 +147,35 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
+        // Hapus file foto dari Cloudinary / storage lokal secara permanen
+        $this->deleteFoto($product->foto);
+
         $product->delete();
 
         return redirect()->route('admin.product.index')->with('success', 'Produk berhasil dihapus!');
+    }
+
+    /**
+     * Hapus file foto dari Cloudinary atau storage lokal
+     */
+    private function deleteFoto(?string $fotoPath): void
+    {
+        if (!$fotoPath) {
+            return;
+        }
+
+        // Jika foto dari Cloudinary
+        if (str_contains($fotoPath, 'cloudinary.com')) {
+            if (preg_match('/upload\/(?:v\d+\/)?([^\.]+)/', $fotoPath, $matches)) {
+                try {
+                    cloudinary()->uploadApi()->destroy($matches[1]);
+                } catch (\Throwable $e) {
+                    Log::warning('Gagal menghapus foto Cloudinary: ' . $e->getMessage());
+                }
+            }
+        } else {
+            // Jika foto dari storage lokal
+            Storage::disk('public')->delete($fotoPath);
+        }
     }
 }
