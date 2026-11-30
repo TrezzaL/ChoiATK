@@ -13,6 +13,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        // Biarkan cookie JWT tetap dalam format JWT standar (signature sudah dijaga HMAC-SHA256 + HttpOnly)
+        $middleware->encryptCookies(except: [
+            App\Services\JwtService::COOKIE_NAME,
+        ]);
+
+        // Terapkan middleware sinkronisasi JWT 24 jam di grup web & pastikan jalan SEBELUM middleware 'auth'
+        $middleware->web(append: [
+            App\Http\Middleware\JwtSessionMiddleware::class,
+        ]);
+        $middleware->prependToPriorityList(
+            Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            App\Http\Middleware\JwtSessionMiddleware::class,
+        );
+
         // Daftarkan alias middleware untuk IsAdmin dan IsPelanggan agar bisa digunakan di route dengan nama 'admin' dan 'pelanggan'
         $middleware->alias([
             'admin' => App\Http\Middleware\IsAdmin::class,

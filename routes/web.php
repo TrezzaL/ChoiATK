@@ -47,8 +47,10 @@ Route::post('/testimoni', [TestimonialController::class, 'store'])
     ->name('testimonial.store');
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+    return auth()->user()->role === 'admin'
+        ? redirect()->route('admin.dashboard')
+        : redirect()->route('pelanggan.dashboard');
+})->middleware(['auth'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit'); // Route untuk menampilkan halaman edit profil, dengan nama route 'profile.edit'. Halaman ini akan menggunakan metode 'edit' dari ProfileController untuk menampilkan form edit profil kepada pengguna yang sudah terautentikasi.
