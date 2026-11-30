@@ -200,21 +200,84 @@
                                 </div>
                             </div>
 
-                            {{-- Foto --}}
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Foto Produk</label>
+                            {{-- Foto Produk (Upload File atau Paste Link Gambar + Live Preview) --}}
+                            @php
+                                $existingIsExternalUrl = $product->foto && (str_starts_with($product->foto, 'http://') || str_starts_with($product->foto, 'https://')) && !str_contains($product->foto, 'cloudinary.com');
+                            @endphp
+                            <div x-data="{
+                                    fotoMode: '{{ old('foto_url') || $existingIsExternalUrl ? 'url' : 'file' }}',
+                                    fotoUrl: '{{ addslashes(old('foto_url', $existingIsExternalUrl ? $product->foto : '')) }}',
+                                    filePreview: '',
+                                    imgError: false,
+                                    onFileChange(e) {
+                                        const file = e.target.files[0];
+                                        if (file) {
+                                            this.filePreview = URL.createObjectURL(file);
+                                            this.imgError = false;
+                                        } else {
+                                            this.filePreview = '';
+                                        }
+                                    }
+                                }"
+                                class="space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest">Foto Produk</label>
+                                    <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                                        <button type="button" @click="fotoMode = 'file'; imgError = false;"
+                                                :class="fotoMode === 'file' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                                                class="px-3 py-1.5 rounded-lg transition">
+                                            Upload File
+                                        </button>
+                                        <button type="button" @click="fotoMode = 'url'; imgError = false;"
+                                                :class="fotoMode === 'url' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                                                class="px-3 py-1.5 rounded-lg transition">
+                                            Paste Link Gambar
+                                        </button>
+                                    </div>
+                                </div>
+
                                 @if($product->foto)
-                                    <div class="flex items-center gap-4 mb-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                                        <img src="{{ $product->foto_url }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200">
-                                        <p class="text-xs text-slate-500">Upload foto baru untuk mengganti foto saat ini.</p>
+                                    <div class="flex items-center gap-4 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                                        <img src="{{ $product->foto_url }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                        <p class="text-xs text-slate-500">Foto saat ini. Upload file baru atau tempel link gambar baru untuk mengganti.</p>
                                     </div>
                                 @endif
-                                <input type="file" name="foto" accept="image/*"
-                                    class="w-full text-sm text-slate-500
-                                        file:mr-4 file:py-2.5 file:px-4
-                                        file:rounded-xl file:border-0
-                                        file:bg-blue-50 file:text-blue-700 file:font-semibold
-                                        hover:file:bg-blue-100 file:transition">
+
+                                <div x-show="fotoMode === 'file'">
+                                    <input type="file" name="foto" accept="image/*" @change="onFileChange($event)"
+                                        class="w-full text-sm text-slate-500
+                                            file:mr-4 file:py-2.5 file:px-4
+                                            file:rounded-xl file:border-0
+                                            file:bg-blue-50 file:text-blue-700 file:font-semibold
+                                            hover:file:bg-blue-100 file:transition">
+                                    @error('foto')
+                                        <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div x-show="fotoMode === 'url'" style="display: none;">
+                                    <input type="url" name="foto_url" x-model="fotoUrl" @input="imgError = false"
+                                           placeholder="Tempel link gambar (Copy Image Address)... Contoh: https://..."
+                                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                    @error('foto_url')
+                                        <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div x-show="(fotoMode === 'file' && filePreview) || (fotoMode === 'url' && fotoUrl.trim() !== '')"
+                                     class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4" style="display: none;">
+                                    <img :src="fotoMode === 'file' ? filePreview : fotoUrl"
+                                         @load="imgError = false"
+                                         @error="imgError = true"
+                                         x-show="!imgError"
+                                         class="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                    <div x-show="imgError" class="text-xs text-red-600 font-semibold">
+                                        ⚠️ Gambar gagal dimuat dari link ini. Coba link lain atau Upload File.
+                                    </div>
+                                    <div x-show="!imgError" class="text-xs text-emerald-700 font-semibold">
+                                        ✓ Preview gambar siap disimpan.
+                                    </div>
+                                </div>
                             </div>
 
                             {{-- Toggle Aktif --}}

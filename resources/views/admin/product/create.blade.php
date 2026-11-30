@@ -227,20 +227,82 @@
                                 </div>
                             </div>
 
-                            {{-- Foto --}}
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                                    Foto Produk <span class="text-slate-300 font-normal lowercase normal-case">(opsional)</span>
-                                </label>
-                                <input type="file" name="foto" accept="image/*"
-                                    class="w-full text-sm text-slate-500
-                                        file:mr-4 file:py-2.5 file:px-4
-                                        file:rounded-xl file:border-0
-                                        file:bg-blue-50 file:text-blue-700 file:font-semibold
-                                        hover:file:bg-blue-100 file:transition">
-                                @error('foto')
-                                    <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
-                                @enderror
+                            {{-- Foto Produk (Upload File atau Paste Link Gambar + Live Preview) --}}
+                            <div x-data="{
+                                    fotoMode: '{{ old('foto_url') ? 'url' : 'file' }}',
+                                    fotoUrl: '{{ old('foto_url', '') }}',
+                                    filePreview: '',
+                                    imgError: false,
+                                    onFileChange(e) {
+                                        const file = e.target.files[0];
+                                        if (file) {
+                                            this.filePreview = URL.createObjectURL(file);
+                                            this.imgError = false;
+                                        } else {
+                                            this.filePreview = '';
+                                        }
+                                    }
+                                }"
+                                class="space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest">
+                                        Foto Produk <span class="text-slate-300 font-normal normal-case">(opsional)</span>
+                                    </label>
+                                    <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                                        <button type="button" @click="fotoMode = 'file'; imgError = false;"
+                                                :class="fotoMode === 'file' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                                                class="px-3 py-1.5 rounded-lg transition">
+                                            Upload File
+                                        </button>
+                                        <button type="button" @click="fotoMode = 'url'; imgError = false;"
+                                                :class="fotoMode === 'url' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+                                                class="px-3 py-1.5 rounded-lg transition">
+                                            Paste Link Gambar
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {{-- Mode 1: Upload File --}}
+                                <div x-show="fotoMode === 'file'">
+                                    <input type="file" name="foto" accept="image/*" @change="onFileChange($event)"
+                                        class="w-full text-sm text-slate-500
+                                            file:mr-4 file:py-2.5 file:px-4
+                                            file:rounded-xl file:border-0
+                                            file:bg-blue-50 file:text-blue-700 file:font-semibold
+                                            hover:file:bg-blue-100 file:transition">
+                                    @error('foto')
+                                        <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                {{-- Mode 2: Paste Link URL --}}
+                                <div x-show="fotoMode === 'url'" style="display: none;">
+                                    <input type="url" name="foto_url" x-model="fotoUrl" @input="imgError = false"
+                                           placeholder="Tempel link gambar (Copy Image Address)... Contoh: https://..."
+                                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                    <p class="text-[11px] text-slate-400 mt-1">
+                                        Klik kanan gambar di Google Images → <strong>Copy image address</strong> → Paste di sini.
+                                    </p>
+                                    @error('foto_url')
+                                        <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                {{-- Live Preview Gambar --}}
+                                <div x-show="(fotoMode === 'file' && filePreview) || (fotoMode === 'url' && fotoUrl.trim() !== '')"
+                                     class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4" style="display: none;">
+                                    <img :src="fotoMode === 'file' ? filePreview : fotoUrl"
+                                         @load="imgError = false"
+                                         @error="imgError = true"
+                                         x-show="!imgError"
+                                         class="w-16 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0">
+                                    <div x-show="imgError" class="text-xs text-red-600 font-semibold">
+                                        ⚠️ Gambar gagal dimuat dari link ini (mungkin diblokir situs asalnya). Coba copy link gambar lain atau pakai Upload File.
+                                    </div>
+                                    <div x-show="!imgError" class="text-xs text-emerald-700 font-semibold">
+                                        ✓ Preview gambar berhasil dimuat dan siap disimpan.
+                                    </div>
+                                </div>
                             </div>
 
                             {{-- Divider --}}

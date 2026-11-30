@@ -77,6 +77,7 @@ class ProductController extends Controller
             'stok'         => $isLayanan ? 'nullable|integer|min:0' : 'required|integer|min:0',
             'stok_minimum' => $isLayanan ? 'nullable|integer|min:0' : 'required|integer|min:0',
             'foto'         => 'nullable|image|max:2048',
+            'foto_url'     => 'nullable|url|max:2000',
         ]);
 
         $data = $request->only([
@@ -101,6 +102,8 @@ class ProductController extends Controller
             } else {
                 $data['foto'] = $request->file('foto')->store('products', 'public');
             }
+        } elseif ($request->filled('foto_url')) {
+            $data['foto'] = trim($request->input('foto_url'));
         }
 
         Product::create($data);
@@ -130,6 +133,7 @@ class ProductController extends Controller
             'stok'         => $isLayanan ? 'nullable|integer|min:0' : 'required|integer|min:0',
             'stok_minimum' => $isLayanan ? 'nullable|integer|min:0' : 'required|integer|min:0',
             'foto'         => 'nullable|image|max:2048',
+            'foto_url'     => 'nullable|url|max:2000',
         ]);
 
         $data = $request->only([
@@ -155,6 +159,12 @@ class ProductController extends Controller
                 $data['foto'] = $upload['secure_url'];
             } else {
                 $data['foto'] = $request->file('foto')->store('products', 'public');
+            }
+        } elseif ($request->filled('foto_url')) {
+            $newUrl = trim($request->input('foto_url'));
+            if ($newUrl !== $product->foto) {
+                $this->deleteFoto($product->foto);
+                $data['foto'] = $newUrl;
             }
         }
 
@@ -213,7 +223,7 @@ class ProductController extends Controller
                     Log::warning('Gagal menghapus foto Cloudinary: ' . $e->getMessage());
                 }
             }
-        } else {
+        } elseif (!str_starts_with($fotoPath, 'http://') && !str_starts_with($fotoPath, 'https://')) {
             Storage::disk('public')->delete($fotoPath);
         }
     }
