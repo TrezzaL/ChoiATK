@@ -27,8 +27,12 @@ class Product extends Model
     public const SATUAN_OPTIONS = [
         'pcs'       => 'Pcs',
         'bungkus'   => 'Bungkus',
+        'sachet'    => 'Sachet',
         'pack'      => 'Pack',
+        'kotak'     => 'Kotak',
         'lusin'     => 'Lusin',
+        'renteng'   => 'Renteng',
+        'rim'       => 'Rim',
         'bal'       => 'Bal',
         'kg'        => 'Kg',
         'kartu'     => 'Kartu / Voucher',

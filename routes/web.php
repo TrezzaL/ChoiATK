@@ -77,6 +77,7 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
 
     // Product
     Route::resource('product', ProductController::class);
+    Route::patch('/product/{product}/restok', [ProductController::class, 'restok'])->name('product.restok');
 
     // Order Manual
     Route::get('/orders/create-manual', [AdminOrder::class, 'createManual'])->name('order.create_manual');

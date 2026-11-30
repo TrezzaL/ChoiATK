@@ -282,6 +282,56 @@
                                         </td>
                                         <td class="px-6 py-4 text-right">
                                             <div class="flex justify-end gap-2">
+                                                @if(!$product->isLayananKonter())
+                                                    <div x-data="{ openRestokModal: false, qtyTambah: 20 }">
+                                                        <button type="button"
+                                                                @click="openRestokModal = true"
+                                                                class="inline-flex items-center gap-1 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg font-bold border border-emerald-200 transition">
+                                                            + Restok
+                                                        </button>
+
+                                                        <template x-teleport="body">
+                                                            <div x-show="openRestokModal"
+                                                                 class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+                                                                 style="display: none;">
+                                                                <div @click.away="openRestokModal = false"
+                                                                     class="bg-white rounded-2xl border border-slate-100 max-w-sm w-full p-6 shadow-2xl space-y-4 text-left">
+                                                                    <div>
+                                                                        <h3 class="text-base font-bold text-slate-900">Tambah Stok Cepat</h3>
+                                                                        <p class="text-xs text-slate-500 mt-0.5">
+                                                                            <strong>{{ $product->nama }}</strong> · Stok saat ini: <strong>{{ $product->stok }} {{ $product->satuan ?? 'pcs' }}</strong>
+                                                                        </p>
+                                                                    </div>
+
+                                                                    <form method="POST" action="{{ route('admin.product.restok', $product) }}" class="space-y-4">
+                                                                        @csrf @method('PATCH')
+
+                                                                        <div class="flex flex-wrap gap-2">
+                                                                            <button type="button" @click="qtyTambah = 10" :class="qtyTambah == 10 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">+10</button>
+                                                                            <button type="button" @click="qtyTambah = 20" :class="qtyTambah == 20 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">+20</button>
+                                                                            <button type="button" @click="qtyTambah = 50" :class="qtyTambah == 50 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">+50</button>
+                                                                            <button type="button" @click="qtyTambah = 100" :class="qtyTambah == 100 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">+100</button>
+                                                                        </div>
+
+                                                                        <div>
+                                                                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Jumlah Tambahan ({{ $product->satuan ?? 'pcs' }})</label>
+                                                                            <input type="number" name="tambah_stok" x-model.number="qtyTambah" min="1" required
+                                                                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                                                            <p class="text-[11px] text-emerald-700 font-semibold mt-1">
+                                                                                Total setelah ditambah: <span x-text="({{ (int) $product->stok }} + Number(qtyTambah || 0)) + ' {{ $product->satuan ?? 'pcs' }}'"></span>
+                                                                            </p>
+                                                                        </div>
+
+                                                                        <div class="grid grid-cols-2 gap-2.5 pt-1">
+                                                                            <button type="button" @click="openRestokModal = false" class="h-10 text-xs font-semibold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+                                                                            <button type="submit" class="h-10 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-500/20">Tambah Stok</button>
+                                                                        </div>
+                                                                    </form>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                @endif
                                                 <a href="{{ route('admin.product.edit', $product) }}"
                                                    class="inline-flex items-center gap-1.5 text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg font-semibold border border-amber-100 transition">
                                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">

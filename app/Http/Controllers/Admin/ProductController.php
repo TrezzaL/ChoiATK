@@ -165,6 +165,31 @@ class ProductController extends Controller
         return redirect()->route('admin.product.index')->with('success', 'Produk berhasil diupdate!');
     }
 
+    public function restok(Request $request, Product $product)
+    {
+        if ($product->isLayananKonter()) {
+            return back()->with('error', 'Produk tipe Layanan Konter tidak menggunakan stok fisik.');
+        }
+
+        $validated = $request->validate([
+            'tambah_stok' => 'required|integer|min:1|max:100000',
+        ], [
+            'tambah_stok.required' => 'Jumlah tambahan stok wajib diisi.',
+            'tambah_stok.min'      => 'Minimal tambah 1 stok.',
+        ]);
+
+        $qty = (int) $validated['tambah_stok'];
+        $product->increment('stok', $qty);
+        $product->refresh();
+
+        $satuan = $product->satuan ?? 'pcs';
+
+        return back()->with(
+            'success',
+            "Stok \"{$product->nama}\" ditambah +{$qty} {$satuan} (total sekarang: {$product->stok} {$satuan})."
+        );
+    }
+
     public function destroy(Product $product)
     {
         $this->deleteFoto($product->foto);
