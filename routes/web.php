@@ -27,16 +27,24 @@ use App\Models\Testimonial;
 // resource untuk membuat route otomatis berdasarkan konvensi RESTful (index, create, store, show, edit, update, destroy)
 // patch untuk update data, delete untuk menghapus data, get untuk menampilkan halaman, post untuk menyimpan data
 // put untuk update data, delete untuk menghapus data, get untuk menampilkan halaman, post untuk menyimpan data
-Route::get('/', function () {
-    return redirect()->route('landing');
-});
+$renderLanding = function () {
+    $categories = Category::select('id', 'nama', 'divisi')->orderBy('divisi')->orderBy('nama')->get();
+    $products = Product::select('id', 'category_id', 'nama', 'deskripsi', 'harga', 'stok', 'stok_minimum', 'satuan', 'tipe_produk', 'foto')
+        ->where('is_aktif', true)
+        ->with('category:id,nama,divisi')
+        ->get();
+    $testimonials = Testimonial::select('id', 'nama', 'keterangan', 'rating', 'pesan')
+        ->where('is_tampil', true)
+        ->latest()
+        ->take(12)
+        ->get();
 
-Route::get('/landing', function () {
-    $categories = Category::orderBy('divisi')->orderBy('nama')->get();
-    $products = Product::where('is_aktif', true)->with('category')->get();
-    $testimonials = Testimonial::where('is_tampil', true)->latest()->take(12)->get();
     return view('landing', compact('categories', 'products', 'testimonials'));
-})->name('landing');
+};
+
+// Sajikan landing langsung di '/' tanpa redirect 302 tambahan
+Route::get('/', $renderLanding);
+Route::get('/landing', $renderLanding)->name('landing');
 
 // Checkout Publik via WhatsApp (tanpa wajib login, otomatis tercatat ke Admin)
 Route::post('/pesan-wa', [PublicOrderController::class, 'store'])->name('public.order.store');

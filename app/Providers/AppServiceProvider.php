@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // Bagikan pengaturan toko ke semua view secara aman (1x query per request)
+        // Bagikan pengaturan toko ke semua view (tanpa Schema::hasTable yang lambat di TiDB Cloud)
         View::composer('*', function ($view) {
             static $cachedSetting = null;
             static $loaded = false;
@@ -37,9 +37,7 @@ class AppServiceProvider extends ServiceProvider
             if (!$loaded) {
                 $loaded = true;
                 try {
-                    if (Schema::hasTable('store_settings')) {
-                        $cachedSetting = StoreSetting::current();
-                    }
+                    $cachedSetting = StoreSetting::current();
                 } catch (\Throwable $e) {
                     $cachedSetting = null;
                 }

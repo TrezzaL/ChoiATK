@@ -217,8 +217,8 @@
                                             </svg>
                                         </div>
                                         <div>
-                                            <p class="text-sm font-semibold text-slate-800">{{ $order->user->name }}</p>
-                                            <p class="text-xs text-slate-400 mt-0.5">{{ $order->product->nama }} × {{ $order->jumlah }}</p>
+                                            <p class="text-sm font-semibold text-slate-800">{{ $order->namaPembeli() }}</p>
+                                            <p class="text-xs text-slate-400 mt-0.5">{{ $order->product->nama ?? 'Produk' }} × {{ $order->jumlah }}</p>
                                         </div>
                                     </div>
                                     <div class="text-right">

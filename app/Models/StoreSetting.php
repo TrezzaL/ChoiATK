@@ -4,9 +4,18 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class StoreSetting extends Model
 {
+    public const CACHE_KEY = 'rizal_cell_store_setting_v1';
+
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            Cache::forget(self::CACHE_KEY);
+        });
+    }
     protected $table = 'store_settings';
 
     protected $fillable = [
@@ -37,30 +46,32 @@ class StoreSetting extends Model
     ];
 
     /**
-     * Ambil pengaturan toko aktif (otomatis buat default jika belum ada).
+     * Ambil pengaturan toko aktif (di-cache 5 menit agar hemat roundtrip ke TiDB Cloud).
      */
     public static function current(): self
     {
-        $setting = static::first();
+        return Cache::remember(self::CACHE_KEY, 300, function () {
+            $setting = static::first();
 
-        if (!$setting) {
-            $setting = static::create([
-                'nama_toko'                 => 'Rizal Cell',
-                'whatsapp_toko'             => null,
-                'is_toko_buka'              => true,
-                'pesan_tutup'               => 'Mohon maaf, toko sedang tutup sementara karena ada keperluan keluarga. Silakan kembali lagi nanti.',
-                'is_antar_aktif'            => true,
-                'pesan_antar_nonaktif'      => 'Layanan antar sedang tidak tersedia sementara. Silakan pilih Ambil di Toko.',
-                'min_belanja_antar'         => 10000,
-                'area_antar'                => self::DEFAULT_AREAS,
-                'jam_antar_weekday_mulai'   => '16:00',
-                'jam_antar_weekday_selesai' => '20:00',
-                'jam_antar_weekend_mulai'   => '19:00',
-                'jam_antar_weekend_selesai' => '20:00',
-            ]);
-        }
+            if (!$setting) {
+                $setting = static::create([
+                    'nama_toko'                 => 'Rizal Cell',
+                    'whatsapp_toko'             => '0812-1319-2110',
+                    'is_toko_buka'              => true,
+                    'pesan_tutup'               => 'Mohon maaf, toko sedang tutup sementara karena ada keperluan keluarga. Silakan kembali lagi nanti.',
+                    'is_antar_aktif'            => true,
+                    'pesan_antar_nonaktif'      => 'Layanan antar sedang tidak tersedia sementara. Silakan pilih Ambil di Toko.',
+                    'min_belanja_antar'         => 10000,
+                    'area_antar'                => self::DEFAULT_AREAS,
+                    'jam_antar_weekday_mulai'   => '16:00',
+                    'jam_antar_weekday_selesai' => '20:00',
+                    'jam_antar_weekend_mulai'   => '19:00',
+                    'jam_antar_weekend_selesai' => '20:00',
+                ]);
+            }
 
-        return $setting;
+            return $setting;
+        });
     }
 
     public function areaAntarList(): array

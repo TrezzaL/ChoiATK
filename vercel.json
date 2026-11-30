@@ -1,6 +1,7 @@
 {
   "version": 2,
   "framework": null,
+  "regions": ["sin1"],
   "outputDirectory": "dist",
   "functions": {
     "api/index.php": {
@@ -26,7 +27,7 @@
     "APP_ROUTES_CACHE": "/tmp/storage/framework/cache/routes-v7.php",
     "APP_SERVICES_CACHE": "/tmp/storage/framework/cache/services.php",
     "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
-    "CACHE_STORE": "array",
+    "CACHE_STORE": "file",
     "SESSION_DRIVER": "cookie",
     "SESSION_LIFETIME": "1440",
     "LOG_CHANNEL": "stderr"
