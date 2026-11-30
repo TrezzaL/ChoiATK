@@ -19,6 +19,8 @@ use App\Http\Controllers\Admin\RekapKonterController;
 use App\Http\Controllers\Admin\StoreSettingController;
 use App\Http\Controllers\Admin\TitipKerupukController;
 use App\Http\Controllers\PublicOrderController;
+use App\Http\Controllers\TestimonialController;
+use App\Models\Testimonial;
 
 // get untuk menampilkan halaman, post untuk menyimpan data, patch untuk update data, delete untuk menghapus data
 // post untuk menyimpan data, patch untuk update data, delete untuk menghapus data
@@ -32,11 +34,17 @@ Route::get('/', function () {
 Route::get('/landing', function () {
     $categories = Category::orderBy('divisi')->orderBy('nama')->get();
     $products = Product::where('is_aktif', true)->with('category')->get();
-    return view('landing', compact('categories', 'products'));
+    $testimonials = Testimonial::where('is_tampil', true)->latest()->take(12)->get();
+    return view('landing', compact('categories', 'products', 'testimonials'));
 })->name('landing');
 
 // Checkout Publik via WhatsApp (tanpa wajib login, otomatis tercatat ke Admin)
 Route::post('/pesan-wa', [PublicOrderController::class, 'store'])->name('public.order.store');
+
+// Testimoni Pelanggan Publik (dibatasi 5x/menit agar anti-spam)
+Route::post('/testimoni', [TestimonialController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('testimonial.store');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -107,6 +115,9 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     Route::put('/pengaturan', [StoreSettingController::class, 'update'])->name('settings.update');
     Route::patch('/pengaturan/toggle-toko', [StoreSettingController::class, 'toggleToko'])->name('settings.toggle_toko');
     Route::patch('/pengaturan/toggle-antar', [StoreSettingController::class, 'toggleAntar'])->name('settings.toggle_antar');
+
+    // Moderasi Hapus Testimoni
+    Route::delete('/testimoni/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonial.destroy');
 
     // Edit Profile Admin
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

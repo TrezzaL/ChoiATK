@@ -234,47 +234,69 @@
         $areaList = $storeSetting?->areaAntarList() ?? ['Pangauban Silih Asih', 'Griya Asih Pangauban'];
         $statusAntarNow = $storeSetting?->statusAntarSaatIni() ?? ['bisa_antar' => true, 'pesan' => ''];
         $minBelanjaAntar = $storeSetting?->min_belanja_antar ?? 10000;
+        $namaTokoPublik = $storeSetting->nama_toko ?? 'Rizal Cell';
     @endphp
 
-    <section id="katalog" class="mx-auto max-w-7xl px-4 md:px-8 py-16"
-             x-data="{
-                products: {{ json_encode($products) }},
-                categories: {{ json_encode($categories) }},
+    <script>
+        window.katalogPublik = function () {
+            return {
+                products: @json($products),
+                categories: @json($categories),
                 tokoBuka: {{ ($storeSetting->is_toko_buka ?? true) ? 'true' : 'false' }},
                 antarAktif: {{ ($storeSetting->is_antar_aktif ?? true) ? 'true' : 'false' }},
                 minBelanjaAntar: {{ (int) $minBelanjaAntar }},
-                areaList: {{ json_encode($areaList) }},
-                waToko: '{{ $waToko }}',
-                statusAntarPesan: {{ json_encode($statusAntarNow['pesan'] ?? '') }},
+                areaList: @json($areaList),
+                waToko: @json($waToko),
+                namaToko: @json($namaTokoPublik),
+                statusAntarPesan: @json($statusAntarNow['pesan'] ?? ''),
                 activeDivisi: 'semua',
                 activeCategory: 'Semua',
                 search: '',
                 currentPage: 1,
                 itemsPerPage: 8,
 
-                // Keranjang Publik (Tanpa Login)
                 cart: [],
                 drawerOpen: false,
                 submitting: false,
                 formError: '',
                 successData: null,
                 form: {
-                    nama_pembeli: '{{ auth()->check() ? addslashes(auth()->user()->name) : '' }}',
-                    no_hp_pembeli: '{{ auth()->check() ? addslashes(auth()->user()->phone ?? '') : '' }}',
+                    nama_pembeli: @json(auth()->check() ? auth()->user()->name : ''),
+                    no_hp_pembeli: @json(auth()->check() ? (auth()->user()->phone ?? '') : ''),
                     tipe_penyerahan: 'ambil',
-                    area_perumahan: '{{ $areaList[0] ?? 'Pangauban Silih Asih' }}',
-                    alamat_antar: '{{ auth()->check() ? addslashes(auth()->user()->alamat ?? '') : '' }}',
+                    area_perumahan: @json($areaList[0] ?? 'Pangauban Silih Asih'),
+                    alamat_antar: @json(auth()->check() ? (auth()->user()->alamat ?? '') : ''),
                     metode_bayar: 'cash',
                     catatan: ''
                 },
 
+                init() {
+                    this.initCart();
+                    this.$watch('activeDivisi', () => {
+                        this.activeCategory = 'Semua';
+                        this.currentPage = 1;
+                    });
+                    this.$watch('activeCategory', () => {
+                        this.currentPage = 1;
+                    });
+                    this.$watch('search', () => {
+                        this.currentPage = 1;
+                    });
+                    this.$watch('cartTotal', () => {
+                        if (!this.bisaAntar && this.form.tipe_penyerahan === 'antar') {
+                            this.form.tipe_penyerahan = 'ambil';
+                        }
+                    });
+                },
                 initCart() {
                     try {
                         const saved = JSON.parse(localStorage.getItem('rizal_cell_cart') || '[]');
                         if (Array.isArray(saved)) {
                             this.cart = saved.filter(item => this.products.some(p => p.id === item.id));
                         }
-                    } catch (e) { this.cart = []; }
+                    } catch (e) {
+                        this.cart = [];
+                    }
                 },
                 saveCart() {
                     localStorage.setItem('rizal_cell_cart', JSON.stringify(this.cart));
@@ -290,7 +312,14 @@
                             existing.qty++;
                         }
                     } else {
-                        this.cart.push({ id: p.id, nama: p.nama, harga: p.harga, satuan: p.satuan || 'pcs', stok: p.stok, qty: 1 });
+                        this.cart.push({
+                            id: p.id,
+                            nama: p.nama,
+                            harga: p.harga,
+                            satuan: p.satuan || 'pcs',
+                            stok: p.stok,
+                            qty: 1
+                        });
                     }
                     this.saveCart();
                 },
@@ -322,8 +351,8 @@
                     return this.tokoBuka && this.antarAktif && this.cartTotal >= this.minBelanjaAntar;
                 },
                 waKonterLink(p) {
-                    const text = `Halo {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}, saya mau order layanan konter: ${p.nama} (${this.formatHarga(p.harga)}).`;
-                    return `https://wa.me/${this.waToko}?text=${encodeURIComponent(text)}`;
+                    const text = 'Halo ' + this.namaToko + ', saya mau order layanan konter: ' + p.nama + ' (' + this.formatHarga(p.harga) + ').';
+                    return 'https://wa.me/' + this.waToko + '?text=' + encodeURIComponent(text);
                 },
                 async submitOrderWa() {
                     this.formError = '';
@@ -332,17 +361,18 @@
                         return;
                     }
                     if (this.form.tipe_penyerahan === 'antar' && !this.bisaAntar) {
-                        this.formError = `Minimal belanja untuk layanan antar adalah ${this.formatHarga(this.minBelanjaAntar)}.`;
+                        this.formError = 'Minimal belanja untuk layanan antar adalah ' + this.formatHarga(this.minBelanjaAntar) + '.';
                         return;
                     }
                     this.submitting = true;
                     try {
-                        const res = await fetch('{{ route('public.order.store') }}', {
+                        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                        const res = await fetch(@json(route('public.order.store')), {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
                                 'Accept': 'application/json',
-                                'X-CSRF-TOKEN': document.querySelector('meta[name=\"csrf-token\"]').content
+                                'X-CSRF-TOKEN': csrfMeta ? csrfMeta.content : ''
                             },
                             body: JSON.stringify({
                                 ...this.form,
@@ -398,7 +428,11 @@
                 prevPage() {
                     if (this.currentPage > 1) this.currentPage--;
                 }
-             }" x-init="initCart(); $watch('activeDivisi', () => { activeCategory = 'Semua'; currentPage = 1; }); $watch('activeCategory', () => currentPage = 1); $watch('search', () => currentPage = 1); $watch('cartTotal', () => { if (!bisaAntar && form.tipe_penyerahan === 'antar') form.tipe_penyerahan = 'ambil'; })">
+            };
+        };
+    </script>
+
+    <section id="katalog" class="mx-auto max-w-7xl px-4 md:px-8 py-16" x-data="katalogPublik()">
 
         <div class="text-center max-w-3xl mx-auto mb-10" data-aos="fade-up">
             <div class="inline-block rounded-full bg-slate-100 border border-slate-200 px-4 py-1 mb-4">
@@ -841,137 +875,159 @@
         </div>
     </section>
 
-    <section id="testimoni" class="mx-auto max-w-7xl px-4 md:px-8 py-16 bg-gradient-to-b from-[#F8FAFC] via-white to-blue-50/20">
+    <section id="testimoni" class="mx-auto max-w-7xl px-4 md:px-8 py-16 bg-gradient-to-b from-[#F8FAFC] via-white to-blue-50/20"
+             x-data="{ showForm: {{ (isset($errors) && $errors->hasAny(['nama', 'rating', 'pesan'])) ? 'true' : 'false' }}, rating: {{ (int) old('rating', 5) }} }">
 
-        <div class="text-center max-w-3xl mx-auto mb-16" data-aos="fade-up">
+        <div class="text-center max-w-3xl mx-auto mb-10" data-aos="fade-up">
             <div class="inline-block rounded-full bg-emerald-50 border border-emerald-100 px-4 py-1 mb-4">
-                <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest">Testimonials</span>
+                <span class="text-xs font-bold text-emerald-700 uppercase tracking-widest">Testimoni Pelanggan</span>
             </div>
             <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                <span class="text-emerald-500">Dipercaya</span> Oleh Ribuan Orang
+                <span class="text-emerald-500">Dipercaya</span> Warga Perumahan & Mitra
             </h2>
             <p class="mt-3 text-sm text-slate-500 leading-relaxed">
-                Layanan kami didukung oleh kualitas produk premium dan responsivitas customer service yang handal.
+                Sudah pernah belanja ATK, Kerupuk, atau isi pulsa di {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}? Bagikan pengalamanmu di bawah!
             </p>
+            <div class="mt-6">
+                <button type="button" @click="showForm = !showForm"
+                        class="inline-flex items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 text-xs font-bold shadow-md shadow-blue-500/20 transition active:scale-95">
+                    <span x-text="showForm ? 'Tutup Form Testimoni' : '+ Tulis Testimoni Anda'"></span>
+                </button>
+            </div>
         </div>
 
+        {{-- Alert Sukses Testimoni --}}
+        @if(session('testimonial_success'))
+            <div class="max-w-xl mx-auto mb-8 bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-2xl text-sm font-semibold text-center shadow-sm">
+                {{ session('testimonial_success') }}
+            </div>
+        @endif
+
+        {{-- Form Tambah Testimoni Langsung (Tanpa Login) --}}
+        <div x-show="showForm" x-transition class="max-w-xl mx-auto mb-12" style="display: none;">
+            <div class="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-200/50">
+                <h3 class="text-base font-extrabold text-slate-900 mb-1">Tulis Testimoni</h3>
+                <p class="text-xs text-slate-400 mb-5">Testimoni Anda akan langsung tampil di halaman ini.</p>
+
+                <form method="POST" action="{{ route('testimonial.store') }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="rating" :value="rating">
+
+                    {{-- Pilih Bintang --}}
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Rating Anda</label>
+                        <div class="flex items-center gap-1.5">
+                            @for($star = 1; $star <= 5; $star++)
+                                <button type="button" @click="rating = {{ $star }}" class="p-1 transition hover:scale-110 focus:outline-none">
+                                    <svg class="w-7 h-7 transition" :class="rating >= {{ $star }} ? 'text-amber-400 fill-current' : 'text-slate-200 fill-current'" viewBox="0 0 24 24">
+                                        <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                                    </svg>
+                                </button>
+                            @endfor
+                            <span class="text-xs font-bold text-amber-600 ml-2" x-text="rating + ' / 5 Bintang'"></span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Anda *</label>
+                            <input type="text" name="nama" value="{{ old('nama', auth()->check() ? auth()->user()->name : '') }}" required
+                                   placeholder="Contoh: Ibu Ani"
+                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            @error('nama') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Blok / Keterangan (Opsional)</label>
+                            <input type="text" name="keterangan" value="{{ old('keterangan') }}"
+                                   placeholder="Contoh: Warga Blok C4 / Pelanggan Kerupuk"
+                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ulasan / Testimoni *</label>
+                        <textarea name="pesan" rows="3" required placeholder="Ceritakan pengalaman belanja di Rizal Cell..."
+                                  class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm resize-none focus:ring-2 focus:ring-blue-500 focus:outline-none">{{ old('pesan') }}</textarea>
+                        @error('pesan') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <button type="submit"
+                            class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition">
+                        Kirim Testimoni Sekarang
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {{-- Daftar Kartu Testimoni --}}
         <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto items-start">
-
-            <!-- Card 1 (rotate-1) -->
-            <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[-1.5deg] hover:rotate-0 hover:scale-102 hover:shadow-2xl hover:border-blue-100 transition-all duration-300">
-                <div class="text-blue-500 mb-4">
-                    <svg class="w-8 h-8 opacity-20" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.154c-2.433.914-3.996 3.635-3.996 5.848h3.983v10h-9.983z"/>
-                    </svg>
-                </div>
-                <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">
-                    "Paling Murah Dibanding Platform Lain, Bagus Pisan Asli"
-                </p>
-                <div class="flex items-center justify-between border-t border-slate-50 pt-4">
-                    <div>
-                        <h4 class="text-xs font-bold text-slate-900">Budi Santoso</h4>
-                        <span class="text-[10px] text-slate-400">Pembeli Grosir Kantor</span>
+            @forelse($testimonials ?? [] as $idx => $testi)
+                <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 {{ $idx % 2 === 0 ? 'rotate-[-1deg]' : 'rotate-[1deg]' }} hover:rotate-0 hover:scale-102 hover:shadow-2xl hover:border-blue-100 transition-all duration-300 relative">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="text-blue-500">
+                            <svg class="w-8 h-8 opacity-20" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.154c-2.433.914-3.996 3.635-3.996 5.848h3.983v10h-9.983z"/>
+                            </svg>
+                        </div>
+                        @auth
+                            @if(auth()->user()->role === 'admin')
+                                <form method="POST" action="{{ route('admin.testimonial.destroy', $testi) }}" onsubmit="return confirm('Hapus testimoni ini?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-[11px] font-bold text-red-400 hover:text-red-600 px-2 py-0.5 rounded-lg hover:bg-red-50 transition">Hapus</button>
+                                </form>
+                            @endif
+                        @endauth
                     </div>
-                    <div class="flex items-center gap-0.5 text-amber-400">
-                        <template x-for="i in 5">
-                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                        </template>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Card 2 (rotate-1) -->
-            <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[1deg] hover:rotate-0 hover:scale-102 hover:shadow-2xl hover:border-blue-100 transition-all duration-300">
-                <div class="text-blue-500 mb-4">
-                    <svg class="w-8 h-8 opacity-20" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.154c-2.433.914-3.996 3.635-3.996 5.848h3.983v10h-9.983z"/>
-                    </svg>
-                </div>
-                <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">
-                    "Gampangg Banget Pesennya, Kalian Yang Belum Coba Harus Coba Sih?"
-                </p>
-                <div class="flex items-center justify-between border-t border-slate-50 pt-4">
-                    <div>
-                        <h4 class="text-xs font-bold text-slate-900">Linda Wijaya</h4>
-                        <span class="text-[10px] text-slate-400">Mahasiswi</span>
-                    </div>
-                    <div class="flex items-center gap-0.5 text-amber-400">
-                        <template x-for="i in 5">
-                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                        </template>
+                    <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">
+                        "{{ $testi->pesan }}"
+                    </p>
+                    <div class="flex items-center justify-between border-t border-slate-50 pt-4">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-900">{{ $testi->nama }}</h4>
+                            <span class="text-[10px] text-slate-400">{{ $testi->keterangan ?: 'Pelanggan Rizal Cell' }}</span>
+                        </div>
+                        <div class="flex items-center gap-0.5 text-amber-400">
+                            @for($s = 1; $s <= 5; $s++)
+                                <svg class="w-3.5 h-3.5 {{ $s <= $testi->rating ? 'fill-current text-amber-400' : 'fill-current text-slate-200' }}" viewBox="0 0 24 24">
+                                    <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                                </svg>
+                            @endfor
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Card 3 (rotate-2) -->
-            <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[-1deg] hover:rotate-0 hover:scale-102 hover:shadow-2xl hover:border-blue-100 transition-all duration-300">
-                <div class="text-blue-500 mb-4">
-                    <svg class="w-8 h-8 opacity-20" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.154c-2.433.914-3.996 3.635-3.996 5.848h3.983v10h-9.983z"/>
-                    </svg>
-                </div>
-                <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">
-                    "Customer Servicenya Responsif Banget! Recommended seller pokoknya."
-                </p>
-                <div class="flex items-center justify-between border-t border-slate-50 pt-4">
-                    <div>
-                        <h4 class="text-xs font-bold text-slate-900">Rian Pratama</h4>
-                        <span class="text-[10px] text-slate-400">Admin Sekolah</span>
-                    </div>
-                    <div class="flex items-center gap-0.5 text-amber-400">
-                        <template x-for="i in 5">
-                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                        </template>
+            @empty
+                {{-- Fallback Contoh Jika Belum Ada Testimoni Masuk --}}
+                <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[-1deg] hover:rotate-0 transition-all duration-300">
+                    <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">"Belanja ATK, kerupuk, sama isi pulsa jadi praktis banget, bisa langsung diantar ke rumah!"</p>
+                    <div class="flex items-center justify-between border-t border-slate-50 pt-4">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-900">Warga Pangauban</h4>
+                            <span class="text-[10px] text-slate-400">Pangauban Silih Asih</span>
+                        </div>
+                        <div class="flex items-center gap-0.5 text-amber-400">★★★★★</div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Card 4 (middle row center offset) -->
-            <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[1.5deg] hover:rotate-0 hover:scale-102 hover:shadow-2xl hover:border-blue-100 transition-all duration-300 sm:col-start-1 lg:col-start-2 lg:col-span-1">
-                <div class="text-blue-500 mb-4">
-                    <svg class="w-8 h-8 opacity-20" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.154c-2.433.914-3.996 3.635-3.996 5.848h3.983v10h-9.983z"/>
-                    </svg>
-                </div>
-                <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">
-                    "Desainnya Keren Banget Asli Ril No Fek Fek"
-                </p>
-                <div class="flex items-center justify-between border-t border-slate-50 pt-4">
-                    <div>
-                        <h4 class="text-xs font-bold text-slate-900">Alif Ramadhan</h4>
-                        <span class="text-[10px] text-slate-400">Freelancer</span>
-                    </div>
-                    <div class="flex items-center gap-0.5 text-amber-400">
-                        <template x-for="i in 5">
-                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                        </template>
+                <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[1deg] hover:rotate-0 transition-all duration-300">
+                    <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">"Gampang banget pesannya, tinggal klik lewat web langsung nyambung ke WhatsApp!"</p>
+                    <div class="flex items-center justify-between border-t border-slate-50 pt-4">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-900">Pelanggan Setia</h4>
+                            <span class="text-[10px] text-slate-400">Griya Asih Pangauban</span>
+                        </div>
+                        <div class="flex items-center gap-0.5 text-amber-400">★★★★★</div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Card 5 -->
-            <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[-1.5deg] hover:rotate-0 hover:scale-102 hover:shadow-2xl hover:border-blue-100 transition-all duration-300 lg:col-start-3">
-                <div class="text-blue-500 mb-4">
-                    <svg class="w-8 h-8 opacity-20" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.154c-2.433.914-3.996 3.635-3.996 5.848h3.983v10h-9.983z"/>
-                    </svg>
-                </div>
-                <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">
-                    "Baru Nyobain Request Langsung Auto Masuk Pulpennya!"
-                </p>
-                <div class="flex items-center justify-between border-t border-slate-50 pt-4">
-                    <div>
-                        <h4 class="text-xs font-bold text-slate-900">Citra Kirana</h4>
-                        <span class="text-[10px] text-slate-400">Guru</span>
-                    </div>
-                    <div class="flex items-center gap-0.5 text-amber-400">
-                        <template x-for="i in 5">
-                            <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-                        </template>
+                <div class="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-100/40 rotate-[-1deg] hover:rotate-0 transition-all duration-300">
+                    <p class="text-sm font-bold text-slate-800 leading-relaxed mb-6">"Harga bersahabat dan responnya cepat. Jadilah yang pertama kirim testimoni asli di atas!"</p>
+                    <div class="flex items-center justify-between border-t border-slate-50 pt-4">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-900">Mitra Warung</h4>
+                            <span class="text-[10px] text-slate-400">Batujajar – Cimahi</span>
+                        </div>
+                        <div class="flex items-center gap-0.5 text-amber-400">★★★★★</div>
                     </div>
                 </div>
-            </div>
-
+            @endforelse
         </div>
 
     </section>
