@@ -172,7 +172,7 @@
                                     </div>
                                     <div>
                                         <h3 class="text-base font-bold text-slate-900">Konfirmasi Keluar</h3>
-                                        <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari akun ChoiATK?</p>
+                                        <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari akun Rizal Cell?</p>
                                     </div>
                                 </div>
 

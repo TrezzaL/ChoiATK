@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Toko — ChoiATK</title>
+    <title>Laporan Keuangan — {{ $namaToko }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -12,274 +12,229 @@
         <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
             <x-navbar-admin/>
 
-            <main class="p-6 md:p-8 space-y-8 animate-page-load">
+            <main class="p-6 md:p-8 space-y-6 animate-page-load">
 
                 {{-- Page Header --}}
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-
-                    {{-- Judul --}}
                     <div>
-                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">
-                            Laporan Toko
-                        </h2>
+                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Laporan Keuangan Gabungan</h2>
                         <p class="text-sm text-slate-500 mt-1">
-                            Pantau performa penjualan dan statistik produk ChoiATK.
+                            Omzet, modal, laba bersih per divisi & arus kas {{ $namaToko }} — Periode <strong class="text-slate-800">{{ $periodeLabel }}</strong>.
                         </p>
                     </div>
 
-                    {{-- Action Area --}}
-                    <div class="flex flex-wrap items-center gap-3">
-                        {{-- Export PDF --}}
-                        <a href="{{ route('admin.laporan.pdf') }}"
-                        class="
-                                group
-                                inline-flex
-                                items-center
-                                gap-2
-                                px-5 py-3
-                                rounded-2xl
-                                bg-gradient-to-r
-                                from-red-600
-                                to-red-700
-                                text-white
-                                font-semibold
-                                shadow-lg
-                                shadow-red-500/20
-                                hover:shadow-xl
-                                hover:shadow-red-500/30
-                                hover:-translate-y-0.5
-                                active:scale-95
-                                transition-all
-                                duration-200
-                        ">
-                            {{-- Icon --}}
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke-width="2"
-                                stroke="currentColor"
-                                class="w-5 h-5 transition-transform duration-200 group-hover:-translate-y-0.5">
-                                <path stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="M19.5 14.25v4.125c0 .621-.504 1.125-1.125 1.125H5.625A1.125 1.125 0 014.5 18.375V5.625C4.5 5.004 5.004 4.5 5.625 4.5H12m0 0l3 3m-3-3v3h3m-3 6h6"/>
-                            </svg>
+                    <a href="{{ route('admin.laporan.pdf', request()->query()) }}"
+                       class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 text-white text-sm font-bold shadow-lg shadow-red-500/20 hover:shadow-xl transition self-start md:self-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v4.125c0 .621-.504 1.125-1.125 1.125H5.625A1.125 1.125 0 014.5 18.375V5.625C4.5 5.004 5.004 4.5 5.625 4.5H12m0 0l3 3m-3-3v3h3m-3 6h6"/>
+                        </svg>
+                        Export PDF
+                    </a>
+                </div>
 
-                            <span>Export PDF (30 Hari Terakhir)</span>
+                {{-- Filter Rentang Tanggal --}}
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach([
+                            'hari_ini' => 'Hari Ini',
+                            '7_hari'   => '7 Hari',
+                            '30_hari'  => '30 Hari',
+                            'bulan_ini'=> 'Bulan Ini',
+                        ] as $key => $label)
+                            <a href="{{ route('admin.laporan', ['preset' => $key]) }}"
+                               class="px-4 py-2 rounded-xl text-xs font-bold transition {{ $preset === $key ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100' }}">
+                                {{ $label }}
+                            </a>
+                        @endforeach
+                    </div>
 
-                            <span class="px-2 py-0.5 text-[10px] rounded-full bg-white/20">
-                                PDF
-                            </span>
-                        </a>
+                    <form method="GET" action="{{ route('admin.laporan') }}" class="flex flex-wrap items-center gap-2">
+                        <input type="date" name="dari" value="{{ $dari }}" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                        <span class="text-xs text-slate-400 font-bold">s/d</span>
+                        <input type="date" name="sampai" value="{{ $sampai }}" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                            Terapkan
+                        </button>
+                    </form>
+                </div>
+
+                {{-- 3 Kartu Utama: Omzet, Modal, Laba Bersih --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-2xl border border-blue-100 p-6 shadow-sm">
+                        <p class="text-xs font-bold text-blue-600 uppercase tracking-widest">Total Omzet / Pemasukan</p>
+                        <p class="text-3xl font-extrabold text-slate-900 mt-2">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</p>
+                        <p class="text-xs text-slate-400 mt-1">Gabungan ATK, Kerupuk (Ecer & Titip), dan Konter</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Modal Tercatat</p>
+                        <p class="text-3xl font-extrabold text-slate-700 mt-2">Rp {{ number_format($totalModal, 0, ',', '.') }}</p>
+                        <p class="text-xs text-slate-400 mt-1">Berdasarkan harga modal produk & kerupuk titip</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-2xl p-6 shadow-lg shadow-emerald-600/20">
+                        <p class="text-xs font-bold text-emerald-100 uppercase tracking-widest">Estimasi Laba Bersih</p>
+                        <p class="text-3xl font-extrabold mt-2">Rp {{ number_format($totalLabaBersih, 0, ',', '.') }}</p>
+                        <p class="text-xs text-emerald-100 mt-1">Omzet dikurangi modal + laba admin Sagara/EDC</p>
                     </div>
                 </div>
 
-                {{-- Stats Summary Cards --}}
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
-
-                    {{-- Total Pendapatan --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group">
-                        <div class="flex items-start justify-between mb-4">
-                            <div class="w-11 h-11 bg-blue-50 rounded-2xl flex items-center justify-center group-hover:bg-blue-100 transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-blue-600">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
-                                </svg>
-                            </div>
-                        </div>
-                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Pendapatan</p>
-                        <p class="text-2xl font-extrabold text-slate-900 mt-1">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</p>
-                        <p class="text-xs text-slate-400 mt-2">dari order yang selesai</p>
-                    </div>
-
-                    {{-- Order Selesai --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group">
-                        <div class="flex items-start justify-between mb-4">
-                            <div class="w-11 h-11 bg-emerald-50 rounded-2xl flex items-center justify-center group-hover:bg-emerald-100 transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-emerald-600">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </div>
-                        </div>
-                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Order Selesai</p>
-                        <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ $totalOrderSelesai }}</p>
-                        <p class="text-xs text-slate-400 mt-2">transaksi berhasil</p>
-                    </div>
-
-                    {{-- Order Menunggu --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group">
-                        <div class="flex items-start justify-between mb-4">
-                            <div class="w-11 h-11 bg-amber-50 rounded-2xl flex items-center justify-center group-hover:bg-amber-100 transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-amber-500">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </div>
-                        </div>
-                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Menunggu Konfirmasi</p>
-                        <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ $totalOrderPending }}</p>
-                        <p class="text-xs text-slate-400 mt-2">perlu dikonfirmasi</p>
-                    </div>
-
-                    {{-- Order Ditolak --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group">
-                        <div class="flex items-start justify-between mb-4">
-                            <div class="w-11 h-11 bg-red-50 rounded-2xl flex items-center justify-center group-hover:bg-red-100 transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-red-500">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            </div>
-                        </div>
-                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Ditolak</p>
-                        <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ $totalOrderDitolak }}</p>
-                        <p class="text-xs text-slate-400 mt-2">order tidak diproses</p>
-                    </div>
-
-                </div>
-
-                {{-- Two Column: Terlaris & Jarang Dibeli --}}
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-                    {{-- Produk Terlaris --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div class="px-6 py-5 border-b border-slate-50 flex items-center gap-3">
-                            <div class="w-9 h-9 bg-amber-50 rounded-xl flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-amber-500">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z" />
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-slate-900 text-sm">Produk Terlaris</h3>
-                                <p class="text-xs text-slate-400">Berdasarkan jumlah order selesai</p>
-                            </div>
-                        </div>
-
-                        <div class="p-6">
-                            @if($terlaris->isEmpty() || $terlaris->first()->orders_count == 0)
-                                <div class="text-center py-8">
-                                    <div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-slate-300">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                        </svg>
-                                    </div>
-                                    <p class="text-sm text-slate-400">Belum ada data penjualan</p>
-                                </div>
-                            @else
-                                <div class="space-y-4">
-                                    @foreach($terlaris as $index => $product)
-                                        @if($product->orders_count > 0)
-                                        <div class="flex items-center gap-4">
-                                            {{-- Rank Badge --}}
-                                            <div class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0
-                                                {{ $index === 0 ? 'bg-yellow-400 text-yellow-900 shadow-md shadow-yellow-400/30' :
-                                                   ($index === 1 ? 'bg-slate-300 text-slate-700' :
-                                                   ($index === 2 ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-500')) }}">
-                                                {{ $index + 1 }}
-                                            </div>
-
-                                            {{-- Product Info --}}
-                                            <div class="flex-1 min-w-0">
-                                                <p class="text-sm font-semibold text-slate-800 truncate">{{ $product->nama }}</p>
-                                                <p class="text-xs text-slate-400 mt-0.5">{{ $product->category->nama }}</p>
-                                            </div>
-
-                                            {{-- Sales Count --}}
-                                            <div class="text-right shrink-0">
-                                                <span class="text-sm font-extrabold text-blue-700">{{ $product->total_terjual }} pcs</span>
-                                                <p class="text-[10px] text-slate-400">terjual</p>
-                                            </div>
-                                        </div>
-
-                                        {{-- Progress Bar --}}
-                                        @if($terlaris->first()->orders_count > 0)
-                                            @php $pct = $terlaris->first()->total_terjual > 0 ? round(($product->total_terjual / $terlaris->first()->total_terjual) * 100) : 0; @endphp
-                                            <div class="h-1 bg-slate-100 rounded-full -mt-2 overflow-hidden">
-                                                <div class="h-full rounded-full transition-all duration-700
-                                                    {{ $index === 0 ? 'bg-yellow-400' : ($index === 1 ? 'bg-slate-400' : ($index === 2 ? 'bg-amber-600' : 'bg-blue-300')) }}"
-                                                    style="width: {{ $pct }}%"></div>
-                                            </div>
-                                        @endif
-                                        @endif
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-
-                    {{-- Produk Kurang Laku --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div class="px-6 py-5 border-b border-slate-50 flex items-center gap-3">
-                            <div class="w-9 h-9 bg-red-50 rounded-xl flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-red-400">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6L9 12.75l4.286-4.286a11.948 11.948 0 014.306 6.43l.776 2.898m0 0l3.182-5.511m-3.182 5.51l-5.511-3.181" />
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-slate-900 text-sm">Produk Kurang Laku</h3>
-                                <p class="text-xs text-slate-400">Perlu strategi promosi lebih</p>
-                            </div>
-                        </div>
-
-                        <div class="p-6">
-                            @if($jarangDibeli->isEmpty())
-                                <div class="text-center py-8">
-                                    <p class="text-sm text-slate-400">Semua produk terjual dengan baik!</p>
-                                </div>
-                            @else
-                                <div class="space-y-3">
-                                    @foreach($jarangDibeli as $product)
-                                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-red-50/40 border border-transparent hover:border-red-100 transition group">
-                                        <div class="flex items-center gap-3 min-w-0">
-                                            <div class="w-8 h-8 bg-red-50 group-hover:bg-red-100 rounded-xl flex items-center justify-center shrink-0 transition">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-red-400">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                                </svg>
-                                            </div>
-                                            <div class="min-w-0">
-                                                <p class="text-sm font-semibold text-slate-800 truncate">{{ $product->nama }}</p>
-                                                <p class="text-xs text-slate-400">{{ $product->category->nama }}</p>
-                                            </div>
-                                        </div>
-                                        <span class="text-sm font-extrabold text-red-500 shrink-0 ml-3">{{ $product->total_terjual }} pcs</span>
-                                    </div>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-
-                </div>
-
-                {{-- Produk Belum Pernah Diorder --}}
-                @if($belumDiorder->count() > 0)
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                    <div class="px-6 py-5 border-b border-slate-50 flex items-center gap-3">
-                        <div class="w-9 h-9 bg-slate-100 rounded-xl flex items-center justify-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-5 h-5 text-slate-400">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                            </svg>
-                        </div>
+                {{-- Arus Kas: Cash (Laci) vs Transfer (Rekening) vs Piutang Aktif --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-2xl border border-emerald-100 p-5 shadow-sm flex items-center justify-between">
                         <div>
-                            <h3 class="font-bold text-slate-900 text-sm">Belum Pernah Diorder</h3>
-                            <p class="text-xs text-slate-400">{{ $belumDiorder->count() }} produk tanpa riwayat transaksi</p>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Masuk Cash (Uang Laci)</p>
+                            <p class="text-2xl font-extrabold text-slate-900 mt-1">Rp {{ number_format($totalCash, 0, ',', '.') }}</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Order + Titip Warung + Konter + Pelunasan Cash</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold border border-emerald-200">CASH</span>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-sky-100 p-5 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-sky-600">Masuk Transfer / Rekening</p>
+                            <p class="text-2xl font-extrabold text-slate-900 mt-1">Rp {{ number_format($totalTransfer, 0, ',', '.') }}</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Transfer Bank / QRIS pada periode ini</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-sky-50 text-sky-700 text-xs font-extrabold border border-sky-200">TF</span>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-amber-200 p-5 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Total Piutang Aktif (Belum Lunas)</p>
+                            <p class="text-2xl font-extrabold text-red-600 mt-1">Rp {{ number_format($totalPiutangAktif, 0, ',', '.') }}</p>
+                            <p class="text-[11px] text-slate-400 mt-1">
+                                Toko Rp {{ number_format($piutangDetail['order'], 0, ',', '.') }} · Warung Rp {{ number_format($piutangDetail['warung'], 0, ',', '.') }} · Kasbon Rp {{ number_format($piutangDetail['kasbon'], 0, ',', '.') }}
+                            </p>
+                        </div>
+                        <a href="{{ route('admin.hutang.index') }}" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200 shrink-0">Lihat</a>
+                    </div>
+                </div>
+
+                {{-- Tabel Rincian Omzet, Modal & Laba Per Divisi --}}
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900">Rincian Per Divisi Usaha</h3>
+                            <p class="text-xs text-slate-400">Perbandingan performa ATK, Kerupuk Eceran, Titip Warung Batujajar–Cimahi, & Konter.</p>
                         </div>
                     </div>
-                    <div class="p-6">
-                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                            @foreach($belumDiorder as $product)
-                            <div class="bg-slate-50 hover:bg-slate-100 rounded-xl p-4 border border-slate-100 hover:border-slate-200 transition group cursor-default">
-                                <div class="w-8 h-8 bg-white rounded-lg flex items-center justify-center border border-slate-200 mb-3 group-hover:border-slate-300 transition">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-slate-400">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                    </svg>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="px-6 py-3.5">Divisi Usaha</th>
+                                    <th class="px-6 py-3.5">Keterangan</th>
+                                    <th class="px-6 py-3.5 text-right">Omzet / Pemasukan</th>
+                                    <th class="px-6 py-3.5 text-right">Modal</th>
+                                    <th class="px-6 py-3.5 text-right">Laba Bersih</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <tr>
+                                    <td class="px-6 py-4 font-bold text-blue-700">ATK (Alat Tulis Kantor)</td>
+                                    <td class="px-6 py-4 text-slate-500">{{ $divisiAtk['qty'] }} item terjual</td>
+                                    <td class="px-6 py-4 text-right font-semibold">Rp {{ number_format($divisiAtk['omzet'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right text-slate-500">Rp {{ number_format($divisiAtk['modal'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right font-extrabold text-emerald-600">Rp {{ number_format($divisiAtk['laba'], 0, ',', '.') }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 font-bold text-amber-700">Kerupuk — Eceran Toko</td>
+                                    <td class="px-6 py-4 text-slate-500">{{ $divisiKerupukEcer['qty'] }} item terjual di toko/antar</td>
+                                    <td class="px-6 py-4 text-right font-semibold">Rp {{ number_format($divisiKerupukEcer['omzet'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right text-slate-500">Rp {{ number_format($divisiKerupukEcer['modal'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right font-extrabold text-emerald-600">Rp {{ number_format($divisiKerupukEcer['laba'], 0, ',', '.') }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 font-bold text-orange-700">Kerupuk — Titip Warung (Batujajar–Cimahi)</td>
+                                    <td class="px-6 py-4 text-slate-500">{{ $divisiKerupukTitip['qty'] }} pcs terjual di warung mitra</td>
+                                    <td class="px-6 py-4 text-right font-semibold">Rp {{ number_format($divisiKerupukTitip['omzet'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right text-slate-500">Rp {{ number_format($divisiKerupukTitip['modal'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right font-extrabold text-emerald-600">Rp {{ number_format($divisiKerupukTitip['laba'], 0, ',', '.') }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 font-bold text-purple-700">Konter (Voucher + Sagara Mobile & EDC)</td>
+                                    <td class="px-6 py-4 text-slate-500 text-xs">
+                                        Sagara: Rp {{ number_format($divisiKonterTotal['laba_sagara'], 0, ',', '.') }} ·
+                                        EDC: Rp {{ number_format($divisiKonterTotal['laba_edc'], 0, ',', '.') }} ·
+                                        Voucher Toko: Rp {{ number_format($divisiKonterTotal['omzet_produk'], 0, ',', '.') }}
+                                    </td>
+                                    <td class="px-6 py-4 text-right font-semibold">Rp {{ number_format($divisiKonterTotal['omzet'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right text-slate-500">Rp {{ number_format($divisiKonterTotal['modal'], 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right font-extrabold text-emerald-600">Rp {{ number_format($divisiKonterTotal['laba'], 0, ',', '.') }}</td>
+                                </tr>
+                                <tr class="bg-slate-50 font-extrabold text-slate-900">
+                                    <td class="px-6 py-4" colspan="2">TOTAL GABUNGAN {{ strtoupper($namaToko) }}</td>
+                                    <td class="px-6 py-4 text-right">Rp {{ number_format($totalPendapatan, 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right">Rp {{ number_format($totalModal, 0, ',', '.') }}</td>
+                                    <td class="px-6 py-4 text-right text-emerald-700 text-base">Rp {{ number_format($totalLabaBersih, 0, ',', '.') }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {{-- Ringkasan Status Order Toko --}}
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm text-center">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Order Selesai</p>
+                        <p class="text-2xl font-extrabold text-emerald-600 mt-1">{{ $totalOrderSelesai }}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm text-center">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Menunggu Konfirmasi</p>
+                        <p class="text-2xl font-extrabold text-amber-500 mt-1">{{ $totalOrderPending }}</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm text-center">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase">Ditolak</p>
+                        <p class="text-2xl font-extrabold text-red-500 mt-1">{{ $totalOrderDitolak }}</p>
+                    </div>
+                </div>
+
+                {{-- Produk Terlaris & Kurang Laku --}}
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-50">
+                            <h3 class="font-bold text-slate-900 text-sm">Produk Toko Terlaris</h3>
+                            <p class="text-xs text-slate-400">Periode {{ $periodeLabel }}</p>
+                        </div>
+                        <div class="p-6 space-y-3">
+                            @if($terlaris->isEmpty() || $terlaris->first()->total_terjual == 0)
+                                <p class="text-sm text-slate-400 text-center py-6">Belum ada penjualan produk pada periode ini.</p>
+                            @else
+                                @foreach($terlaris as $index => $product)
+                                    @if($product->total_terjual > 0)
+                                        <div class="flex items-center justify-between gap-3 py-1.5 border-b border-slate-50 last:border-0">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 text-xs font-extrabold flex items-center justify-center shrink-0">{{ $index + 1 }}</span>
+                                                <div class="min-w-0">
+                                                    <p class="text-sm font-semibold text-slate-800 truncate">{{ $product->nama }}</p>
+                                                    <p class="text-[11px] text-slate-400">{{ $product->category->divisiLabel() ?? 'ATK' }} · {{ $product->category->nama ?? '' }}</p>
+                                                </div>
+                                            </div>
+                                            <span class="text-xs font-extrabold text-blue-700 shrink-0">{{ $product->total_terjual }} {{ $product->satuan ?? 'pcs' }}</span>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-50">
+                            <h3 class="font-bold text-slate-900 text-sm">Produk Fisik Belum Terjual</h3>
+                            <p class="text-xs text-slate-400">Produk aktif yang belum diorder pada periode ini ({{ $belumDiorder->count() }} item)</p>
+                        </div>
+                        <div class="p-6 max-h-80 overflow-y-auto space-y-2.5">
+                            @forelse($belumDiorder as $product)
+                                <div class="flex items-center justify-between gap-3 py-1.5 border-b border-slate-50 last:border-0 text-xs">
+                                    <div>
+                                        <p class="font-semibold text-slate-800">{{ $product->nama }}</p>
+                                        <p class="text-[11px] text-slate-400">{{ $product->category->divisiLabel() ?? 'ATK' }} · {{ $product->category->nama ?? '' }}</p>
+                                    </div>
+                                    <span class="text-slate-500 font-bold">Stok: {{ $product->stok }} {{ $product->satuan ?? 'pcs' }}</span>
                                 </div>
-                                <p class="text-sm font-semibold text-slate-700 leading-snug">{{ $product->nama }}</p>
-                                <p class="text-xs text-slate-400 mt-1">{{ $product->category->nama }}</p>
-                                <p class="text-xs font-bold text-blue-600 mt-2">{{ $product->hargaFormatted() }}</p>
-                            </div>
-                            @endforeach
+                            @empty
+                                <p class="text-sm text-emerald-600 font-semibold text-center py-6">Semua produk fisik aktif sudah laku di periode ini!</p>
+                            @endforelse
                         </div>
                     </div>
                 </div>
-                @endif
 
             </main>
         </div>

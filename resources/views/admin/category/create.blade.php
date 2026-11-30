@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tambah Kategori — ChoiATK</title>
+    <title>Tambah Kategori — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js']) 
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -25,7 +25,7 @@
                             Kembali ke Daftar Kategori
                         </a>
                         <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Tambah Kategori Baru</h2>
-                        <p class="text-sm text-slate-500 mt-1">Buat kategori untuk mengelompokkan produk ATK di toko kamu.</p>
+                        <p class="text-sm text-slate-500 mt-1">Buat kategori untuk mengelompokkan produk ATK, Kerupuk, atau Konter.</p>
                     </div>
 
                     {{-- Form Card --}}
@@ -33,12 +33,32 @@
                         <form method="POST" action="{{ route('admin.category.store') }}" class="space-y-5">
                             @csrf
 
+                            {{-- Divisi --}}
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Divisi Usaha</label>
+                                <div class="grid grid-cols-3 gap-2.5">
+                                    @foreach(\App\Models\Category::DIVISI_OPTIONS as $key => $label)
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="divisi" value="{{ $key }}"
+                                                {{ old('divisi', 'atk') === $key ? 'checked' : '' }}
+                                                class="sr-only peer">
+                                            <div class="text-center py-3 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 hover:bg-slate-50 transition">
+                                                {{ $label }}
+                                            </div>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('divisi')
+                                    <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                @enderror
+                            </div>
+
                             {{-- Nama --}}
                             <div>
                                 <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Nama Kategori</label>
                                 <input type="text" name="nama" value="{{ old('nama') }}" required
                                     class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition @error('nama') border-red-400 ring-2 ring-red-200 @enderror"
-                                    placeholder="Contoh: Alat Tulis, Kertas & Buku, Peralatan Kantor">
+                                    placeholder="Contoh: Alat Tulis, Kerupuk Eceran, Voucher Kuota, Layanan Transfer">
                                 @error('nama')
                                     <p class="text-red-500 text-xs mt-1.5 flex items-center gap-1">
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lupa Password — ChoiATK</title>
+    <title>Lupa Password — Rizal Cell</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @keyframes blob {
@@ -28,7 +28,7 @@
         {{-- Logo Area --}}
         <div class="mb-8 text-center">
             <a href="/" class="inline-block group">
-                <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-12 w-auto group-hover:scale-105 transition-transform duration-300">
+                <img src="{{ asset('images/logo.png') }}" alt="Rizal Cell Logo" class="h-12 w-auto group-hover:scale-105 transition-transform duration-300">
             </a>
         </div>
 
@@ -37,7 +37,7 @@
             <div class="mb-6">
                 <h1 class="text-2xl font-bold text-slate-900 tracking-tight mb-2">Pulihkan Password</h1>
                 <p class="text-sm text-slate-500 leading-relaxed">
-                    Jangan khawatir! Masukkan alamat email akun ChoiATK Anda di bawah ini, dan kami akan mengirimkan link untuk mengatur ulang password baru Anda.
+                    Jangan khawatir! Masukkan alamat email akun Rizal Cell Anda di bawah ini, dan kami akan mengirimkan link untuk mengatur ulang password baru Anda.
                 </p>
             </div>
 

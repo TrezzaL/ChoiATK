@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Input Order Offline — Panel Admin ChoiATK</title>
+    <title>Input Order Offline — Panel Admin {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F8FAFC] min-h-screen text-slate-800 antialiased">
@@ -49,7 +49,7 @@
                          qty: {{ old('jumlah', 1) }},
                          delivery: '{{ old('tipe_penyerahan', 'ambil') }}',
                          payment: '{{ old('metode_bayar', 'cash') }}',
-                         products: {{ json_encode($products->map(fn($p) => ['id' => $p->id, 'nama' => $p->nama, 'harga' => $p->harga, 'stok' => $p->stok, 'kategori' => $p->category->nama ?? 'ATK'])) }},
+                         products: {{ json_encode($products->map(fn($p) => ['id' => $p->id, 'nama' => $p->nama, 'harga' => $p->harga, 'stok' => $p->isLayananKonter() ? 9999 : $p->stok, 'satuan' => $p->satuan ?? 'pcs', 'kategori' => ($p->category ? '[' . $p->category->divisiLabel() . '] ' . $p->category->nama : 'ATK')])) }},
 
                          get filteredProducts() {
                              if (this.searchQuery.trim() === '') return this.products;
@@ -175,66 +175,110 @@
                                             </div>
                                         </div>
 
-                                        {{-- 3. Nama Pembeli --}}
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                                                Nama Pembeli Offline <span class="text-red-400">*</span>
-                                            </label>
-                                            <input type="text" name="nama_pembeli" value="{{ old('nama_pembeli') }}" required
-                                                   placeholder="Contoh: Bu Endang Blok C"
-                                                   class="w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition border-slate-200">
+                                        {{-- 3. Nama & WA Pembeli --}}
+                                        <div class="space-y-3">
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                                    Nama Pembeli <span class="text-red-400">*</span>
+                                                </label>
+                                                <input type="text" name="nama_pembeli" value="{{ old('nama_pembeli') }}" required
+                                                       placeholder="Contoh: Bu Endang Blok C"
+                                                       class="w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition border-slate-200">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                                    No. WhatsApp <span class="normal-case font-normal text-slate-300">(opsional)</span>
+                                                </label>
+                                                <input type="text" name="no_hp_pembeli" value="{{ old('no_hp_pembeli') }}"
+                                                       placeholder="0812xxxx"
+                                                       class="w-full px-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition border-slate-200">
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        {{-- 4. Metode Bayar --}}
-                                        <div>
-                                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                                                Metode Pembayaran <span class="text-red-400">*</span>
+                                    {{-- 4. Metode Bayar (Cash, Transfer, Hutang) --}}
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                            Metode Pembayaran <span class="text-red-400">*</span>
+                                        </label>
+                                        <div class="grid grid-cols-3 gap-2.5">
+                                            <label :class="payment === 'cash' ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:bg-slate-50'"
+                                                   class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all">
+                                                <input type="radio" name="metode_bayar" value="cash" x-model="payment" class="w-4 h-4 text-emerald-600 border-slate-300">
+                                                <div>
+                                                    <p class="text-xs font-bold text-slate-900">Cash</p>
+                                                    <p class="text-[10px] text-slate-400">Tunai</p>
+                                                </div>
                                             </label>
-                                            <div class="grid grid-cols-2 gap-2">
-                                                <label :class="payment === 'cash' ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500/20' : 'border-slate-200 hover:bg-slate-50'"
-                                                       class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all">
-                                                    <input type="radio" name="metode_bayar" value="cash" x-model="payment" class="w-4 h-4 text-blue-600 border-slate-300">
-                                                    <div>
-                                                        <p class="text-xs font-bold text-slate-900">Cash</p>
-                                                        <p class="text-[10px] text-slate-400">Bayar tunai</p>
-                                                    </div>
-                                                </label>
-                                                <label :class="payment === 'hutang' ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-400/20' : 'border-slate-200 hover:bg-slate-50'"
-                                                       class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all">
-                                                    <input type="radio" name="metode_bayar" value="hutang" x-model="payment" class="w-4 h-4 text-amber-500 border-slate-300">
-                                                    <div>
-                                                        <p class="text-xs font-bold text-slate-900">Hutang</p>
-                                                        <p class="text-[10px] text-slate-400">Catat bon</p>
-                                                    </div>
-                                                </label>
+                                            <label :class="payment === 'transfer' ? 'border-sky-500 bg-sky-50 ring-2 ring-sky-500/20' : 'border-slate-200 hover:bg-slate-50'"
+                                                   class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all">
+                                                <input type="radio" name="metode_bayar" value="transfer" x-model="payment" class="w-4 h-4 text-sky-600 border-slate-300">
+                                                <div>
+                                                    <p class="text-xs font-bold text-slate-900">Transfer</p>
+                                                    <p class="text-[10px] text-slate-400">Bank / QRIS</p>
+                                                </div>
+                                            </label>
+                                            <label :class="payment === 'hutang' ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-400/20' : 'border-slate-200 hover:bg-slate-50'"
+                                                   class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all">
+                                                <input type="radio" name="metode_bayar" value="hutang" x-model="payment" class="w-4 h-4 text-amber-500 border-slate-300">
+                                                <div>
+                                                    <p class="text-xs font-bold text-slate-900">Hutang</p>
+                                                    <p class="text-[10px] text-slate-400">Catat bon</p>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    {{-- 5. Metode Penyerahan --}}
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                                            Metode Penyerahan <span class="text-red-400">*</span>
+                                        </label>
+                                        <div class="grid grid-cols-2 gap-2.5">
+                                            <label :class="delivery === 'ambil' ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20' : 'border-slate-200 hover:bg-slate-50'"
+                                                   class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all">
+                                                <input type="radio" name="tipe_penyerahan" value="ambil" x-model="delivery" class="w-4 h-4 text-indigo-600 border-slate-300">
+                                                <div>
+                                                    <p class="text-xs font-bold text-slate-900">Di Konter</p>
+                                                    <p class="text-[10px] text-slate-400">Langsung selesai</p>
+                                                </div>
+                                            </label>
+                                            <label :class="delivery === 'antar' ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20' : 'border-slate-200 hover:bg-slate-50'"
+                                                   class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all">
+                                                <input type="radio" name="tipe_penyerahan" value="antar" x-model="delivery" class="w-4 h-4 text-indigo-600 border-slate-300">
+                                                <div>
+                                                    <p class="text-xs font-bold text-slate-900">Diantar ke Rumah</p>
+                                                    <p class="text-[10px] text-slate-400">Masuk antrian antar</p>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    {{-- Alamat Perumahan (Muncul Jika Diantar) --}}
+                                    <div x-show="delivery === 'antar'" x-transition class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-3" style="display: none;">
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-indigo-800 uppercase mb-1">Perumahan *</label>
+                                                <select name="area_perumahan" :required="delivery === 'antar'"
+                                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+                                                    @foreach($areaList as $area)
+                                                        <option value="{{ $area }}" {{ old('area_perumahan') === $area ? 'selected' : '' }}>{{ $area }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-indigo-800 uppercase mb-1">Blok / Nomor Rumah *</label>
+                                                <input type="text" name="alamat_antar" value="{{ old('alamat_antar') }}" :required="delivery === 'antar'"
+                                                       placeholder="Contoh: Blok C4 No. 12"
+                                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
                                             </div>
                                         </div>
-
-                                        {{-- 5. Metode Penyerahan --}}
                                         <div>
-                                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                                                Metode Penyerahan <span class="text-red-400">*</span>
-                                            </label>
-                                            <div class="grid grid-cols-2 gap-2">
-                                                <label :class="delivery === 'ambil' ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20' : 'border-slate-200 hover:bg-slate-50'"
-                                                       class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all">
-                                                    <input type="radio" name="tipe_penyerahan" value="ambil" x-model="delivery" class="w-4 h-4 text-indigo-600 border-slate-300">
-                                                    <div>
-                                                        <p class="text-xs font-bold text-slate-900">Di Konter</p>
-                                                        <p class="text-[10px] text-slate-400">Ambil sendiri</p>
-                                                    </div>
-                                                </label>
-                                                <label :class="delivery === 'antar' ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20' : 'border-slate-200 hover:bg-slate-50'"
-                                                       class="flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all">
-                                                    <input type="radio" name="tipe_penyerahan" value="antar" x-model="delivery" class="w-4 h-4 text-indigo-600 border-slate-300">
-                                                    <div>
-                                                        <p class="text-xs font-bold text-slate-900">Diantar</p>
-                                                        <p class="text-[10px] text-slate-400">Kurir toko</p>
-                                                    </div>
-                                                </label>
-                                            </div>
+                                            <label class="block text-[11px] font-bold text-indigo-800 uppercase mb-1">Status Pengantaran</label>
+                                            <select name="status_awal" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+                                                <option value="diproses">Masuk Antrian "Perlu Diantar"</option>
+                                                <option value="selesai">Sudah Selesai Diantar</option>
+                                            </select>
                                         </div>
                                     </div>
 
@@ -282,8 +326,8 @@
                                 <div class="flex justify-between text-sm">
                                     <span class="text-slate-400">Pembayaran</span>
                                     <span class="font-semibold"
-                                          :class="payment === 'hutang' ? 'text-amber-600' : 'text-emerald-600'"
-                                          x-text="payment === 'cash' ? 'Cash / Tunai' : 'Hutang / Bon'">Cash</span>
+                                          :class="payment === 'hutang' ? 'text-amber-600' : (payment === 'transfer' ? 'text-sky-600' : 'text-emerald-600')"
+                                          x-text="payment === 'cash' ? 'Cash / Tunai' : (payment === 'transfer' ? 'Transfer' : 'Hutang / Bon')">Cash</span>
                                 </div>
 
                                 <div class="border-t border-dashed border-slate-100 pt-3 flex justify-between items-center">

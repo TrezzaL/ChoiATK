@@ -9,8 +9,8 @@
                 </svg>
             </div>
             <div>
-                <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-7 w-auto">
-                <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Portal Pelanggan</span>
+                <span class="text-base font-extrabold text-slate-900 tracking-tight block leading-none">{{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</span>
+                <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase block mt-1">Portal Pelanggan</span>
             </div>
         </a>
         {{-- Close button (mobile only) --}}
@@ -128,7 +128,7 @@
                             </div>
                             <div>
                                 <h3 class="text-base font-bold text-slate-900">Konfirmasi Keluar</h3>
-                                <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari akun ChoiATK?</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari akun Rizal Cell?</p>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3 pt-2">

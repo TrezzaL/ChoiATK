@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login � ChoiATK | Premium Access</title>
+    <title>Login � Rizal Cell | Premium Access</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body {
@@ -38,7 +38,7 @@
                 <!-- Logo Area (Top Right) -->
                 <div class="mb-5">
                     <a href="/" class="block group">
-                        <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-10 sm:h-12 w-auto group-hover:scale-105 transition-transform duration-300">
+                        <img src="{{ asset('images/logo.png') }}" alt="Rizal Cell Logo" class="h-10 sm:h-12 w-auto group-hover:scale-105 transition-transform duration-300">
                     </a>
                 </div>
                 <div class="mb-10 text-center lg:text-left">

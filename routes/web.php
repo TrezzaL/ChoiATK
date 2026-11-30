@@ -15,6 +15,10 @@ use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Models\Category;
 use App\Models\Product;
 use App\Http\Controllers\Admin\HutangController;
+use App\Http\Controllers\Admin\RekapKonterController;
+use App\Http\Controllers\Admin\StoreSettingController;
+use App\Http\Controllers\Admin\TitipKerupukController;
+use App\Http\Controllers\PublicOrderController;
 
 // get untuk menampilkan halaman, post untuk menyimpan data, patch untuk update data, delete untuk menghapus data
 // post untuk menyimpan data, patch untuk update data, delete untuk menghapus data
@@ -26,10 +30,13 @@ Route::get('/', function () {
 });
 
 Route::get('/landing', function () {
-    $categories = Category::all(); // Mengambil semua kategori dari database menggunakan model Category dan menyimpannya dalam variabel $categories.
-    $products = Product::where('is_aktif', true)->with('category')->get(); // Mengambil semua produk yang aktif (is_aktif = true) dari database menggunakan model Product, termasuk relasi dengan kategori (with('category')), dan menyimpannya dalam variabel $products. Dengan cara ini, kita bisa menampilkan informasi produk beserta kategori terkait di halaman landing.
+    $categories = Category::orderBy('divisi')->orderBy('nama')->get();
+    $products = Product::where('is_aktif', true)->with('category')->get();
     return view('landing', compact('categories', 'products'));
-})->name('landing'); // Route untuk menampilkan halaman landing, dengan nama route 'landing'. Halaman ini akan menampilkan daftar kategori dan produk yang diambil dari database.
+})->name('landing');
+
+// Checkout Publik via WhatsApp (tanpa wajib login, otomatis tercatat ke Admin)
+Route::post('/pesan-wa', [PublicOrderController::class, 'store'])->name('public.order.store');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -73,9 +80,33 @@ Route::middleware(['auth','admin'])->prefix('admin')->name('admin.')->group(func
     // dengan ID notifikasi yang ingin ditandai sebagai sudah dibaca. AdminNotificationController akan menang
     Route::get('/notification/{id}/read', [AdminNotificationController::class, 'read'])->name('notification.read');
 
-    // Hutang
+    // Hutang Terpadu & Kasbon Cepat
     Route::get('/hutang', [HutangController::class, 'index'])->name('hutang.index');
     Route::post('/hutang/{order}/lunaskan', [HutangController::class, 'lunaskan'])->name('hutang.lunaskan');
+    Route::post('/hutang/kasbon', [HutangController::class, 'storeKasbon'])->name('hutang.kasbon.store');
+    Route::patch('/hutang/kasbon/{kasbon}/lunaskan', [HutangController::class, 'lunaskanKasbon'])->name('hutang.kasbon.lunaskan');
+    Route::delete('/hutang/kasbon/{kasbon}', [HutangController::class, 'destroyKasbon'])->name('hutang.kasbon.destroy');
+
+    // Rekap Harian Konter (Sagara Mobile & EDC)
+    Route::get('/rekap-konter', [RekapKonterController::class, 'index'])->name('rekap_konter.index');
+    Route::post('/rekap-konter', [RekapKonterController::class, 'store'])->name('rekap_konter.store');
+    Route::delete('/rekap-konter/{rekap}', [RekapKonterController::class, 'destroy'])->name('rekap_konter.destroy');
+
+    // Titip Kerupuk / Konsinyasi Warung (Batujajar - Cimahi)
+    Route::get('/titip-kerupuk', [TitipKerupukController::class, 'index'])->name('titip_kerupuk.index');
+    Route::post('/titip-kerupuk/warung', [TitipKerupukController::class, 'storeWarung'])->name('titip_kerupuk.warung.store');
+    Route::put('/titip-kerupuk/warung/{warung}', [TitipKerupukController::class, 'updateWarung'])->name('titip_kerupuk.warung.update');
+    Route::delete('/titip-kerupuk/warung/{warung}', [TitipKerupukController::class, 'destroyWarung'])->name('titip_kerupuk.warung.destroy');
+    Route::get('/titip-kerupuk/warung/{warung}/kunjungan', [TitipKerupukController::class, 'createKunjungan'])->name('titip_kerupuk.kunjungan.create');
+    Route::post('/titip-kerupuk/warung/{warung}/kunjungan', [TitipKerupukController::class, 'storeKunjungan'])->name('titip_kerupuk.kunjungan.store');
+    Route::patch('/titip-kerupuk/kunjungan/{titip}/lunaskan', [TitipKerupukController::class, 'lunaskanKunjungan'])->name('titip_kerupuk.kunjungan.lunaskan');
+    Route::delete('/titip-kerupuk/kunjungan/{titip}', [TitipKerupukController::class, 'destroyKunjungan'])->name('titip_kerupuk.kunjungan.destroy');
+
+    // Pengaturan Toko (Buka/Tutup, Jadwal Antar, Area, WA)
+    Route::get('/pengaturan', [StoreSettingController::class, 'index'])->name('settings.index');
+    Route::put('/pengaturan', [StoreSettingController::class, 'update'])->name('settings.update');
+    Route::patch('/pengaturan/toggle-toko', [StoreSettingController::class, 'toggleToko'])->name('settings.toggle_toko');
+    Route::patch('/pengaturan/toggle-antar', [StoreSettingController::class, 'toggleAntar'])->name('settings.toggle_antar');
 
     // Edit Profile Admin
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

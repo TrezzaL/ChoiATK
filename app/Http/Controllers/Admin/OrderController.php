@@ -3,134 +3,140 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\StoreSetting;
 use App\Notifications\OrderNotification;
+use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    // Menampilkan daftar order dengan filter status dan pengelompokan berdasarkan waktu checkout
     public function index(Request $request)
     {
-        // Ambil semua order dengan relasi ke user dan product untuk menampilkan nama user dan nama produk di view
-        $query = Order::with('user', 'product');
+        $tab = $request->get('tab', 'semua');
 
-        // 1. Terapkan filter status jika ada di request, misal admin memilih filter "Diproses" maka hanya order dengan status diproses yang akan ditampilkan
+        // Hitung jumlah grup pesanan aktif yang perlu diantar (untuk badge tab)
+        $perluDiantarRaw = Order::where('tipe_penyerahan', 'antar')
+            ->whereIn('status', ['menunggu konfirmasi', 'diproses'])
+            ->with('user', 'product')
+            ->orderBy('area_perumahan')
+            ->orderBy('alamat_antar')
+            ->latest()
+            ->get();
+
+        $perluDiantarGroups = $perluDiantarRaw->groupBy(fn ($item) => $item->groupKey());
+        $jumlahPerluDiantar = $perluDiantarGroups->count();
+
+        if ($tab === 'perlu_diantar') {
+            $antrianPerArea = $perluDiantarGroups->groupBy(function ($group) {
+                $first = $group->first();
+                return $first->area_perumahan ?: 'Area Belum Ditentukan';
+            });
+
+            return view('admin.orders.index', [
+                'orders'             => collect(),
+                'tab'                => $tab,
+                'jumlahPerluDiantar' => $jumlahPerluDiantar,
+                'antrianPerArea'     => $antrianPerArea,
+            ]);
+        }
+
+        $query = Order::with('user', 'product.category');
+
+        if ($tab === 'wa_publik') {
+            $query->where('sumber_order', 'wa_publik');
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        // 2. Pencarian berdasarkan Nama Pembeli (User Aktif) atau ID Order
+        if ($request->filled('metode_bayar')) {
+            $query->where('metode_bayar', $request->metode_bayar);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
 
-            $query->where(function($q) use ($search) {
-                // Bersihkan tanda # jika admin mengetikkan format ID (misal: #15)
+            $query->where(function ($q) use ($search) {
                 $cleanSearch = str_replace('#', '', $search);
 
                 $q->where('id', 'LIKE', "%{$cleanSearch}%")
-                  // Mencari ke dalam tabel users berdasarkan relasi user_id untuk mencocokkan nama pembeli dengan input pencarian
-                  ->orWhereHas('user', function($userQuery) use ($search) {
-                      $userQuery->where('name', 'LIKE', "%{$search}%");
-                  });
+                    ->orWhere('kode_transaksi', 'LIKE', "%{$search}%")
+                    ->orWhere('nama_pembeli', 'LIKE', "%{$search}%")
+                    ->orWhere('area_perumahan', 'LIKE', "%{$search}%")
+                    ->orWhere('alamat_antar', 'LIKE', "%{$search}%")
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'LIKE', "%{$search}%");
+                    });
             });
         }
 
-        // Ambil data order, urutkan dari yang terbaru, lalu kelompokkan berdasarkan tanggal checkout (Y-m-d)
         $orders = $query
             ->latest()
             ->get()
-            ->groupBy(function ($item) {    // Kelompokkan berdasarkan tanggal checkout (format Y-m-d) agar semua order yang dipesan di menit yang sama akan masuk dalam 1 kelompok yang sama
-                return $item->created_at->format('Y-m-d');
-            });
+            ->groupBy(fn ($item) => $item->created_at->format('Y-m-d'));
 
-        return view('admin.orders.index', compact('orders'));
+        return view('admin.orders.index', [
+            'orders'             => $orders,
+            'tab'                => $tab,
+            'jumlahPerluDiantar' => $jumlahPerluDiantar,
+            'antrianPerArea'     => collect(),
+        ]);
     }
 
-    // Menampilkan detail order, termasuk semua order yang termasuk dalam 1 kelompok checkout (user + menit yang sama)
-    public function show(Order $order) // route model binding otomatis mencari data order berdasarkan id yang dikirim di URL
+    public function show(Order $order)
     {
-        // 1. Ambil format waktu menit pemesanan data saat ini
-        $waktuSama = $order->created_at->format('Y-m-d H:i');
-
-        // 2. Cari semua orderan milik user ini yang dibeli di menit yang sama (Sistem Kelompok Keranjang)
-        $groupedOrders = Order::where('user_id', $order->user_id)
-            ->where('created_at', 'LIKE', $order->created_at->format('Y-m-d H:i') . '%')
-            ->with('product.category') // Eager load relasi product dan category untuk menghindari N+1 problem saat menampilkan nama produk dan kategori di view
-            ->get();
-
-        // 3. Hitung grand total akumulasi seluruh produk di dalam keranjang checkout ini
+        $groupedOrders = $order->groupedItems();
         $grandTotalGroup = $groupedOrders->sum('total_harga');
 
-        // 4. Lempar data tambahan ke view blade
         return view('admin.orders.show', compact('order', 'groupedOrders', 'grandTotalGroup'));
     }
 
-    /**
-     * Ambil semua order dalam 1 kelompok checkout (user + menit yang sama).
-     * Untuk menghindari duplikasi kode di method confirm(), complete(), dan reject() yang semuanya butuh data kelompok order yang sama.
-     * Kita buat fungsi khusus untuk mengambil data kelompok order berdasarkan user_id dan waktu checkout yang sama
-     */
-    private function getGroupedOrders(Order $order)
+    public function confirm(Order $order)
     {
-        return Order::where('user_id', $order->user_id)
-            ->where('created_at', 'LIKE', $order->created_at->format('Y-m-d H:i') . '%')
-            ->get();
-    }
-
-    // Method untuk mengonfirmasi pesanan (ubah status menjadi diproses),
-    // diklik admin di halaman detail order yaitu tombol "Setujui Pesanan"
-    public function confirm(Order $order) // route model binding otomatis mencari data order berdasarkan id yang dikirim di URL
-    {
-        // Cek apakah status order masih menunggu konfirmasi, agar tidak bisa diproses ulang
         if ($order->status !== 'menunggu konfirmasi') {
             return back()->with('error', 'Pesanan ini sudah diproses sebelumnya.');
         }
 
-        // Update seluruh kelompok keranjang sekaligus menjadi diproses
-        // variable $group akan menampung semua data order yang termasuk dalam 1 kelompok checkout (user + menit yang sama)
-        $group = $this->getGroupedOrders($order);
-        foreach ($group as $item) { // Looping untuk update status setiap item di dalam kelompok checkout menjadi diproses
+        $group = $order->groupedItems();
+        foreach ($group as $item) {
             $item->update(['status' => 'diproses']);
         }
 
-        // LOGIKA BARU: Tentukan teks notifikasi secara dinamis berdasarkan tipe penyerahan
-        $pesanNotif = ($order->tipe_penyerahan === 'antar')
-            ? "SEDANG DIANTAR ke alamatmu! 🚚"
-            : "SIAP DIAMBIL di konter toko! 🛍️";
+        if ($order->user) {
+            $pesanNotif = ($order->tipe_penyerahan === 'antar')
+                ? 'SEDANG DIANTAR ke alamatmu! 🚚'
+                : 'SIAP DIAMBIL di konter toko! 🛍️';
 
-        // Kirim notifikasi ke pelanggan bahwa pesanan mereka sudah disetujui dan sedang diproses
-        $order->user->notify(new \App\Notifications\OrderNotification([ // Kirim notifikasi menggunakan OrderNotification yang sudah dibuat
-            'pesan' => "Pesanan #" . $order->id . " (" . $order->product->nama . ") telah disetujui dan " . $pesanNotif,
-            'url'   => route('pelanggan.order.show', $order->id)
-            // Link notifikasi mengarah ke halaman detail order pelanggan
-        ]));
+            $order->user->notify(new OrderNotification([
+                'pesan' => 'Pesanan #' . $order->id . ' (' . $order->product->nama . ') telah disetujui dan ' . $pesanNotif,
+                'url'   => route('pelanggan.order.show', $order->id),
+            ]));
+        }
 
         return back()->with('success', 'Pesanan berhasil disetujui dan sedang diproses!');
     }
 
-    // Method untuk menyelesaikan pesanan (ubah status menjadi selesai),
-    // diklik admin di halaman detail order yaitu tombol "Selesaikan Pesanan"
-    public function complete(Order $order) // route model binding otomatis mencari data order berdasarkan id yang dikirim di URL
+    public function complete(Order $order)
     {
-        // Update seluruh kelompok keranjang menjadi selesai dengan memanggil method getGroupedOrders() untuk mengambil data kelompok order yang sama
-        $group = $this->getGroupedOrders($order);
-        foreach ($group as $item) { // Looping untuk update status setiap item di dalam kelompok checkout menjadi selesai
+        $group = $order->groupedItems();
+        foreach ($group as $item) {
             $item->update(['status' => 'selesai']);
         }
 
-        // Kirim notifikasi ke pelanggan
-        $order->user->notify(new \App\Notifications\OrderNotification([
-            'pesan' => "Hore! Pesanan #" . $order->id . " (" . $order->product->nama . ") telah SELESAI. Terima kasih!",
-            'url'   => route('pelanggan.order.show', $order->id)
-        ]));
+        if ($order->user) {
+            $order->user->notify(new OrderNotification([
+                'pesan' => 'Hore! Pesanan #' . $order->id . ' (' . $order->product->nama . ') telah SELESAI. Terima kasih!',
+                'url'   => route('pelanggan.order.show', $order->id),
+            ]));
+        }
 
-        return redirect()->route('admin.order.index')->with('success', 'Pesanan berhasil diselesaikan!');
+        return back()->with('success', 'Pesanan berhasil diselesaikan!');
     }
 
     public function reject(Request $request, Order $order)
     {
-        // Jika status order bukan menunggu konfirmasi, tampilkan error
         if ($order->status !== 'menunggu konfirmasi') {
             return back()->with('error', 'Pesanan ini sudah diproses sebelumnya.');
         }
@@ -139,82 +145,99 @@ class OrderController extends Controller
             'alasan_tolak' => 'required|string|max:255',
         ]);
 
-        // Tolak dan kembalikan stok untuk seluruh kelompok
-        $group = $this->getGroupedOrders($order);
+        $group = $order->groupedItems();
         foreach ($group as $item) {
-            $item->product->increment('stok', $item->jumlah);
+            if ($item->product && !$item->product->isLayananKonter()) {
+                $item->product->increment('stok', $item->jumlah);
+            }
             $item->update([
-                'status'      => 'ditolak',
+                'status'       => 'ditolak',
                 'alasan_tolak' => $request->alasan_tolak,
             ]);
         }
 
-        return back()->with('success', 'Pesanan telah ditolak.');
+        return back()->with('success', 'Pesanan telah ditolak dan stok dikembalikan.');
     }
 
-    // Menampilkan halaman form order manual offline (seperti index order biasa tapi dengan form input untuk admin)
     public function createManual()
     {
-        // Ambil semua produk yang stoknya masih di atas 0 agar admin bisa memilihnya
-        $products = \App\Models\Product::where('stok', '>', 0)->orderBy('nama', 'asc')->get();
-        return view('admin.orders.create_manual', compact('products'));
+        $products = Product::with('category')
+            ->where('is_aktif', true)
+            ->where(function ($q) {
+                $q->where('tipe_produk', 'layanan_konter')
+                    ->orWhere('stok', '>', 0);
+            })
+            ->orderBy('nama', 'asc')
+            ->get();
+
+        $areaList = StoreSetting::current()->areaAntarList();
+
+        return view('admin.orders.create_manual', compact('products', 'areaList'));
     }
 
-    // Method 2: Memproses penyimpanan data belanja offline ke database
-    // Setelah admin mengisi form order manual dan klik submit
     public function storeManual(Request $request)
     {
-        // Validasi input admin
-        $validated = $request->validate([
+        $request->validate([
             'product_id'      => 'required|exists:products,id',
             'jumlah'          => 'required|integer|min:1',
             'nama_pembeli'    => 'required|string|max:100',
-            'metode_bayar'    => 'required|in:cash,hutang',
+            'no_hp_pembeli'   => 'nullable|string|max:30',
+            'metode_bayar'    => 'required|in:cash,transfer,hutang',
             'tipe_penyerahan' => 'required|in:ambil,antar',
-            'catatan'         => 'nullable|string',
+            'area_perumahan'  => 'required_if:tipe_penyerahan,antar|nullable|string|max:100',
+            'alamat_antar'    => 'required_if:tipe_penyerahan,antar|nullable|string|max:255',
+            'status_awal'     => 'nullable|in:diproses,selesai',
+            'catatan'         => 'nullable|string|max:500',
         ], [
-            'product_id.required'      => 'Produk wajib dipilih.',
-            'product_id.exists'        => 'Produk tidak ditemukan.',
-            'jumlah.required'          => 'Jumlah beli wajib diisi.',
-            'jumlah.min'               => 'Jumlah beli minimal 1.',
-            'nama_pembeli.required'    => 'Nama pembeli wajib diisi.',
-            'metode_bayar.required'    => 'Metode pembayaran wajib dipilih.',
-            'tipe_penyerahan.required' => 'Metode penyerahan wajib dipilih.',
+            'product_id.required'        => 'Produk wajib dipilih.',
+            'nama_pembeli.required'      => 'Nama pembeli wajib diisi.',
+            'area_perumahan.required_if' => 'Pilih area perumahan jika barang perlu diantar.',
+            'alamat_antar.required_if'   => 'Isi Blok / Nomor Rumah jika barang perlu diantar.',
         ]);
 
-        // Cek stok produk
-        $product = \App\Models\Product::findOrFail($request->product_id);
+        $product = Product::findOrFail($request->product_id);
 
-        // Validasi stok
-        if ($product->stok < $request->jumlah) { // Jika stok tidak mencukupi, kembalikan ke form dengan pesan error yang menampilkan sisa stok saat ini
+        if (!$product->isLayananKonter() && $product->stok < $request->jumlah) {
             return back()
                 ->withInput()
-                ->with('error', 'Stok tidak mencukupi! Sisa stok "' . $product->nama . '" saat ini: ' . $product->stok . ' pcs.');
+                ->with('error', 'Stok tidak mencukupi! Sisa stok "' . $product->nama . '" saat ini: ' . $product->stok . ' ' . ($product->satuan ?? 'pcs') . '.');
         }
 
-        // Validasi tambahan untuk metode penyerahan diantar dengan total harga minimal 10rb
         $totalHarga = $product->harga * $request->jumlah;
+        $statusFinal = $request->tipe_penyerahan === 'antar'
+            ? ($request->input('status_awal', 'diproses'))
+            : 'selesai';
 
+        $prefixPenyerahan = $request->tipe_penyerahan === 'antar'
+            ? '[OFFLINE - DIANTAR] ' . $request->area_perumahan . ' — ' . $request->alamat_antar
+            : '[OFFLINE - DI KONTER]';
+        $catatanFinal = trim($prefixPenyerahan . ' | Pembeli: ' . $request->nama_pembeli . ($request->catatan ? ' | ' . $request->catatan : ''));
 
-        $prefixPenyerahan = $request->tipe_penyerahan === 'antar' ? '[OFFLINE - DIANTAR]' : '[OFFLINE - DI KONTER]';
-        $catatanFinal     = trim($prefixPenyerahan . ' Pembeli: ' . $request->nama_pembeli . '. ' . ($request->catatan ?? ''));
-
-        // Simpan data order ke database dengan status langsung selesai karena ini adalah transaksi offline yang dilakukan langsung oleh admin
         Order::create([
-            'user_id'         => auth()->id(),
-            'product_id'      => $request->product_id,
-            'jumlah'          => $request->jumlah,
-            'total_harga'     => $totalHarga,
-            'status'          => 'selesai',
-            'catatan'         => $catatanFinal,
-            'metode_bayar'    => $request->metode_bayar,
-            'tipe_penyerahan' => $request->tipe_penyerahan,
+            'kode_transaksi'     => Order::generateKodeTransaksi(),
+            'sumber_order'       => 'kasir_offline',
+            'user_id'            => auth()->id(),
+            'nama_pembeli'       => $request->nama_pembeli,
+            'no_hp_pembeli'      => $request->no_hp_pembeli,
+            'product_id'         => $request->product_id,
+            'jumlah'             => $request->jumlah,
+            'total_harga'        => $totalHarga,
+            'harga_modal_satuan' => (int) ($product->harga_modal ?? 0),
+            'status'             => $statusFinal,
+            'catatan'            => $catatanFinal,
+            'metode_bayar'       => $request->metode_bayar,
+            'tipe_penyerahan'    => $request->tipe_penyerahan,
+            'area_perumahan'     => $request->tipe_penyerahan === 'antar' ? $request->area_perumahan : null,
+            'alamat_antar'       => $request->tipe_penyerahan === 'antar' ? $request->alamat_antar : null,
         ]);
 
-        // Kurangi stok produk sesuai jumlah yang dibeli
-        $product->decrement('stok', $request->jumlah);
+        if (!$product->isLayananKonter()) {
+            $product->decrement('stok', $request->jumlah);
+        }
 
-        return redirect()->route('admin.order.index')
-            ->with('success', 'Transaksi offline "' . $request->nama_pembeli . '" — ' . $product->nama . ' (' . $request->jumlah . ' pcs) berhasil dicatat!');
+        $redirectParams = $statusFinal === 'diproses' ? ['tab' => 'perlu_diantar'] : [];
+
+        return redirect()->route('admin.order.index', $redirectParams)
+            ->with('success', 'Transaksi "' . $request->nama_pembeli . '" — ' . $product->nama . ' (' . $request->jumlah . ' ' . ($product->satuan ?? 'pcs') . ') berhasil dicatat!');
     }
 }

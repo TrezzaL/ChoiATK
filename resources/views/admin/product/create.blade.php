@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tambah Produk — ChoiATK</title>
+    <title>Tambah Produk — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -25,13 +25,40 @@
                             Kembali ke Daftar Produk
                         </a>
                         <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Tambah Produk Baru</h2>
-                        <p class="text-sm text-slate-500 mt-1">Daftarkan item ATK baru ke dalam toko kamu.</p>
+                        <p class="text-sm text-slate-500 mt-1">Daftarkan produk ATK, Kerupuk, Voucher Fisik, atau daftar tarif Konter.</p>
                     </div>
 
                     {{-- Form Card --}}
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 md:p-8">
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 md:p-8"
+                         x-data="{
+                             tipeProduk: '{{ old('tipe_produk', 'fisik') }}',
+                             hargaJual: {{ (int) old('harga', 0) }},
+                             hargaModal: {{ (int) old('harga_modal', 0) }},
+                             get estimasiLaba() { return (Number(this.hargaJual) || 0) - (Number(this.hargaModal) || 0); }
+                         }">
                         <form method="POST" action="{{ route('admin.product.store') }}" enctype="multipart/form-data" class="space-y-5">
                             @csrf
+
+                            {{-- Tipe Produk --}}
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Tipe Produk</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tipe_produk" value="fisik" x-model="tipeProduk" class="sr-only peer">
+                                        <div class="p-3.5 rounded-xl border border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/60 transition">
+                                            <p class="text-sm font-bold text-slate-800">Barang Fisik (Ber-stok)</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">ATK, Kerupuk, Voucher Fisik yang stoknya dihitung.</p>
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="tipe_produk" value="layanan_konter" x-model="tipeProduk" class="sr-only peer">
+                                        <div class="p-3.5 rounded-xl border border-slate-200 peer-checked:border-purple-600 peer-checked:bg-purple-50/60 transition">
+                                            <p class="text-sm font-bold text-slate-800">Layanan Konter (Tanpa Stok)</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">Daftar harga Pulsa, Token, Top-up & Transfer (Sagara/EDC).</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
 
                             {{-- Kategori (Kustom dengan Alpine.js) --}}
                             <div x-data="{
@@ -85,11 +112,14 @@
                                     {{-- Looping Kategori dari Database --}}
                                     @foreach($categories as $category)
                                         <button type="button"
-                                            @click="selectedId = '{{ $category->id }}'; selectedNama = '{{ $category->nama }}'; open = false"
+                                            @click="selectedId = '{{ $category->id }}'; selectedNama = '[{{ $category->divisiLabel() }}] {{ $category->nama }}'; open = false"
                                             class="w-full text-left px-4 py-2.5 rounded-lg text-sm transition flex items-center justify-between"
                                             :class="selectedId == '{{ $category->id }}' ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50'">
 
-                                            <span x-text="'{{ $category->nama }}'"></span>
+                                            <span class="flex items-center gap-2">
+                                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border {{ $category->divisiBadgeClass() }}">{{ $category->divisiLabel() }}</span>
+                                                <span>{{ $category->nama }}</span>
+                                            </span>
 
                                             {{-- Icon Checkmark jika opsi ini sedang terpilih --}}
                                             <svg x-show="selectedId == '{{ $category->id }}'" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-4 h-4 text-blue-600">
@@ -146,11 +176,11 @@
                                     placeholder="Deskripsi singkat produk...">{{ old('deskripsi') }}</textarea>
                             </div>
 
-                            {{-- Harga & Stok --}}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {{-- Harga Jual, Modal & Satuan --}}
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Harga (Rp)</label>
-                                    <input type="number" name="harga" value="{{ old('harga') }}" required min="0"
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Harga Jual (Rp)</label>
+                                    <input type="number" name="harga" x-model="hargaJual" value="{{ old('harga') }}" required min="0"
                                         class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition @error('harga') border-red-400 ring-2 ring-red-200 @enderror"
                                         placeholder="5000">
                                     @error('harga')
@@ -158,25 +188,43 @@
                                     @enderror
                                 </div>
                                 <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Harga Modal (Rp)</label>
+                                    <input type="number" name="harga_modal" x-model="hargaModal" value="{{ old('harga_modal', 0) }}" min="0"
+                                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                                        placeholder="3500">
+                                    <p class="text-[11px] mt-1" :class="estimasiLaba >= 0 ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'">
+                                        Estimasi Laba: <span x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(estimasiLaba)"></span>
+                                    </p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Satuan</label>
+                                    <select name="satuan" required
+                                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                                        @foreach(\App\Models\Product::SATUAN_OPTIONS as $key => $label)
+                                            <option value="{{ $key }}" {{ old('satuan', 'pcs') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+
+                            {{-- Stok & Stok Minimum (Hanya untuk Barang Fisik) --}}
+                            <div x-show="tipeProduk === 'fisik'" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
                                     <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Stok Awal</label>
-                                    <input type="number" name="stok" value="{{ old('stok', 0) }}" required min="0"
+                                    <input type="number" name="stok" value="{{ old('stok', 0) }}" :required="tipeProduk === 'fisik'" min="0"
                                         class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition @error('stok') border-red-400 ring-2 ring-red-200 @enderror"
                                         placeholder="10">
                                     @error('stok')
                                         <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
                                     @enderror
                                 </div>
-                            </div>
-
-                            {{-- Stok Minimum --}}
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                                    Batas Stok Minimum
-                                </label>
-                                <p class="text-xs text-slate-400 mb-2">Sistem akan memberikan peringatan jika stok di bawah angka ini.</p>
-                                <input type="number" name="stok_minimum" value="{{ old('stok_minimum', 5) }}" required min="1"
-                                    class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
-                                    placeholder="5">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Batas Stok Minimum</label>
+                                    <input type="number" name="stok_minimum" value="{{ old('stok_minimum', 5) }}" :required="tipeProduk === 'fisik'" min="0"
+                                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                                        placeholder="5">
+                                    <p class="text-[11px] text-slate-400 mt-1">Peringatan muncul jika stok ≤ angka ini.</p>
+                                </div>
                             </div>
 
                             {{-- Foto --}}

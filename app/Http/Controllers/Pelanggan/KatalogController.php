@@ -3,34 +3,42 @@
 namespace App\Http\Controllers\Pelanggan;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Product;
 use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Http\Request;
 
 class KatalogController extends Controller
 {
-    public function index (Request $request)
+    public function index(Request $request)
     {
-        // Ambil semua kategori untuk filter
-        $categories = Category::all();
+        $divisi = $request->divisi;
+
+        // Ambil kategori (disaring berdasarkan divisi jika sedang dipilih)
+        $categoriesQuery = Category::orderBy('divisi')->orderBy('nama');
+        if ($divisi && in_array($divisi, array_keys(Category::DIVISI_OPTIONS))) {
+            $categoriesQuery->where('divisi', $divisi);
+        }
+        $categories = $categoriesQuery->get();
 
         // Query produk yang aktif saja
         $query = Product::where('is_aktif', true)->with('category');
 
-        // Filter berdasarkan kategori kalau dipilih
+        if ($divisi && in_array($divisi, array_keys(Category::DIVISI_OPTIONS))) {
+            $query->whereHas('category', function ($q) use ($divisi) {
+                $q->where('divisi', $divisi);
+            });
+        }
+
         if ($request->category_id) {
             $query->where('category_id', $request->category_id);
         }
 
-        // Search berdasarkan nama produk
         if ($request->search) {
             $query->where('nama', 'like', '%' . $request->search . '%');
         }
 
-        // Ambil hasil produk yang sudah difilter dan diurutkan terbaru
         $products = $query->latest()->get();
 
         return view('pelanggan.katalog', compact('products', 'categories'));
     }
-
 }

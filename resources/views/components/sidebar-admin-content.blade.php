@@ -9,8 +9,8 @@
                 </svg>
             </div>
             <div>
-                <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-7 w-auto">
-                <span class="text-[10px] text-slate-500 font-medium tracking-wider uppercase pl-1">Admin Panel</span>
+                <span class="text-base font-extrabold text-white tracking-tight block leading-none">{{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</span>
+                <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase block mt-1">Admin Panel</span>
             </div>
         </a>
         {{-- Close button (mobile only) --}}
@@ -77,6 +77,32 @@
             @endif
         </a>
 
+        {{-- Titip Kerupuk --}}
+        <a href="{{ route('admin.titip_kerupuk.index') }}" @click="sidebarOpen = false"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group
+                  {{ request()->routeIs('admin.titip_kerupuk.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-[18px] h-[18px] shrink-0 {{ request()->routeIs('admin.titip_kerupuk.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958" />
+            </svg>
+            <span>Titip Kerupuk</span>
+            @if(request()->routeIs('admin.titip_kerupuk.*'))
+                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-300"></span>
+            @endif
+        </a>
+
+        {{-- Rekap Konter --}}
+        <a href="{{ route('admin.rekap_konter.index') }}" @click="sidebarOpen = false"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group
+                  {{ request()->routeIs('admin.rekap_konter.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-[18px] h-[18px] shrink-0 {{ request()->routeIs('admin.rekap_konter.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
+            <span>Rekap Konter</span>
+            @if(request()->routeIs('admin.rekap_konter.*'))
+                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-300"></span>
+            @endif
+        </a>
+
         {{-- Hutang --}}
         <a href="{{ route('admin.hutang.index') }}" @click="sidebarOpen = false"
            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group
@@ -99,6 +125,22 @@
             </svg>
             <span>Laporan</span>
             @if(request()->routeIs('admin.laporan'))
+                <span class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-300"></span>
+            @endif
+        </a>
+
+        {{-- Pengaturan Toko --}}
+        <a href="{{ route('admin.settings.index') }}" @click="sidebarOpen = false"
+           class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group
+                  {{ request()->routeIs('admin.settings.*') ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }}">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-[18px] h-[18px] shrink-0 {{ request()->routeIs('admin.settings.*') ? 'text-white' : 'text-slate-500 group-hover:text-slate-300' }}">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Pengaturan Toko</span>
+            @if(isset($storeSetting) && !$storeSetting->is_toko_buka)
+                <span class="ml-auto px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">TUTUP</span>
+            @elseif(request()->routeIs('admin.settings.*'))
                 <span class="ml-auto w-1.5 h-1.5 rounded-full bg-blue-300"></span>
             @endif
         </a>
@@ -136,7 +178,7 @@
                             </div>
                             <div>
                                 <h3 class="text-base font-bold text-slate-900">Konfirmasi Keluar</h3>
-                                <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari akun ChoiATK?</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari akun {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}?</p>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3 pt-2">

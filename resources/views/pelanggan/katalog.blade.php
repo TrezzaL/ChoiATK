@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Katalog ATK — ChoiATK</title>
+    <title>Katalog Produk — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F8FAFC] min-h-screen text-slate-800 antialiased">
@@ -13,14 +13,15 @@
 
         <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
             <x-navbar-pelanggan/>
+            <x-store-status-banner/>
 
             <main class="p-6 md:p-8 space-y-6 animate-page-load">
 
                 {{-- Header --}}
                 <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                     <div>
-                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Katalog ATK</h2>
-                        <p class="text-sm text-slate-500 mt-1">Temukan kebutuhan alat tulis kantor terbaik untuk kamu.</p>
+                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Katalog {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</h2>
+                        <p class="text-sm text-slate-500 mt-1">Temukan kebutuhan ATK, Kerupuk, Voucher & layanan konter terbaik untuk kamu.</p>
                     </div>
                     <a href="{{ route('pelanggan.cart.index') }}"
                        class="inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-300 text-slate-700 hover:text-blue-700 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition self-start sm:self-auto">
@@ -31,9 +32,26 @@
                     </a>
                 </div>
 
+                {{-- Tab Divisi --}}
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('pelanggan.katalog', request()->only('search')) }}"
+                       class="px-4 py-2 rounded-xl text-xs font-bold transition {{ !request('divisi') ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                        Semua Produk
+                    </a>
+                    @foreach(\App\Models\Category::DIVISI_OPTIONS as $key => $label)
+                        <a href="{{ route('pelanggan.katalog', array_merge(request()->only('search'), ['divisi' => $key])) }}"
+                           class="px-4 py-2 rounded-xl text-xs font-bold transition {{ request('divisi') === $key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+
                 {{-- Filter & Search Form --}}
                 <form method="GET" action="{{ route('pelanggan.katalog') }}"
                     class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex gap-3 flex-wrap items-center">
+                    @if(request('divisi'))
+                        <input type="hidden" name="divisi" value="{{ request('divisi') }}">
+                    @endif
 
                     {{-- Kolom Input Search (Live Search dengan Alpine.js) --}}
                     <div class="relative flex-1 min-w-[180px]" x-data>

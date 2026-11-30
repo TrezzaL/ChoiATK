@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Kategori — ChoiATK</title>
+    <title>Edit Kategori — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -32,6 +32,26 @@
                     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-8">
                         <form method="POST" action="{{ route('admin.category.update', $category) }}" class="space-y-5">
                             @csrf @method('PUT')
+
+                            {{-- Divisi --}}
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Divisi Usaha</label>
+                                <div class="grid grid-cols-3 gap-2.5">
+                                    @foreach(\App\Models\Category::DIVISI_OPTIONS as $key => $label)
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="divisi" value="{{ $key }}"
+                                                {{ old('divisi', $category->divisi ?? 'atk') === $key ? 'checked' : '' }}
+                                                class="sr-only peer">
+                                            <div class="text-center py-3 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 hover:bg-slate-50 transition">
+                                                {{ $label }}
+                                            </div>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @error('divisi')
+                                    <p class="text-red-500 text-xs mt-1.5">{{ $message }}</p>
+                                @enderror
+                            </div>
 
                             {{-- Nama --}}
                             <div>

@@ -138,14 +138,29 @@ class CartController extends Controller
 
     public function checkoutStore(Request $request)
     {
-        // 1. Validasi request penyerahan & pembayaran (PERBAIKAN: required_if terpasang)
+        $setting = \App\Models\StoreSetting::current();
+
+        if (!$setting->is_toko_buka) {
+            return redirect()->route('pelanggan.cart.index')
+                ->with('error', $setting->pesan_tutup ?: 'Mohon maaf, toko sedang tutup sementara.');
+        }
+
+        // 1. Validasi request penyerahan & pembayaran (mendukung cash, transfer, hutang + perumahan & blok)
         $request->validate([
-            'metode_bayar'       => 'required|in:cash,hutang',
+            'metode_bayar'       => 'required|in:cash,transfer,hutang',
             'metode_pengantaran' => 'required|in:ambil,diantar',
-            'catatan'            => 'required_if:metode_pengantaran,diantar|nullable|string|max:500',
+            'area_perumahan'     => 'required_if:metode_pengantaran,diantar|nullable|string|max:100',
+            'alamat_antar'       => 'required_if:metode_pengantaran,diantar|nullable|string|max:255',
+            'catatan'            => 'nullable|string|max:500',
         ], [
-            'catatan.required_if' => 'Alamat lengkap wajib diisi jika pesanan minta diantar kurir!'
+            'area_perumahan.required_if' => 'Pilih area perumahan untuk layanan antar!',
+            'alamat_antar.required_if'   => 'Blok / Nomor Rumah wajib diisi jika pesanan minta diantar!',
         ]);
+
+        if ($request->metode_pengantaran === 'diantar' && !$setting->is_antar_aktif) {
+            return redirect()->route('pelanggan.cart.index')
+                ->with('error', $setting->pesan_antar_nonaktif ?: 'Layanan antar sedang tidak tersedia sementara.');
+        }
 
         $user = auth()->user();
         $cartItems = Cart::where('user_id', $user->id)->with('product')->get();
@@ -155,58 +170,71 @@ class CartController extends Controller
         }
 
         // 2. Hitung total belanjaan keseluruhan keranjang
-        $grandTotal = $cartItems->sum(function($item) {
+        $grandTotal = $cartItems->sum(function ($item) {
             return $item->product->harga * $item->quantity;
         });
 
-        // 3. SINKRONISASI VALIDASI: Jika pilih diantar tapi belanjaan kurang dari 10rb, TOLAK!
-        if ($request->metode_pengantaran == 'diantar' && $grandTotal < 10000) {
+        // 3. Validasi minimal belanja antar dari StoreSetting
+        if ($request->metode_pengantaran === 'diantar' && $grandTotal < $setting->min_belanja_antar) {
             return redirect()->route('pelanggan.cart.index')
-                ->with('error', 'Gagal Checkout! Minimal pembelian untuk layanan antar kurir adalah Rp 10.000. Belanjaan Anda baru Rp ' . number_format($grandTotal, 0, ',', '.'));
+                ->with('error', 'Gagal Checkout! Minimal pembelian untuk layanan antar adalah ' . $setting->minBelanjaFormatted() . '. Belanjaan Anda baru Rp ' . number_format($grandTotal, 0, ',', '.'));
         }
 
-        // Cek ketersediaan stok produk sebelum eksekusi
+        // Cek ketersediaan stok produk fisik
         foreach ($cartItems as $item) {
-            if ($item->product->stok < $item->quantity) {
+            if (!$item->product->isLayananKonter() && $item->product->stok < $item->quantity) {
                 return redirect()->route('pelanggan.cart.index')
                     ->with('error', 'Gagal checkout! Stok produk ' . $item->product->nama . ' tidak mencukupi.');
             }
         }
 
+        $kodeTransaksi = \App\Models\Order::generateKodeTransaksi();
         $orderPertama = null;
 
-        // Loop penyimpanan item keranjang menjadi baris transaksi order
+        // Simpan alamat terakhir ke profil pelanggan jika diantar
+        if ($request->metode_pengantaran === 'diantar') {
+            $user->update([
+                'area_perumahan' => $request->area_perumahan,
+                'alamat'         => $request->alamat_antar,
+            ]);
+        }
+
         foreach ($cartItems as $item) {
-            // Formatisasi catatan pengiriman agar admin langsung paham di invoice
-            $catatanFinal = $request->catatan;
-            if ($request->metode_pengantaran == 'diantar') {
-                $catatanFinal = "[DIANTAR TOKO] Alamat: " . $request->catatan;
+            if ($request->metode_pengantaran === 'diantar') {
+                $catatanFinal = '[DIANTAR TOKO] ' . $request->area_perumahan . ' — ' . $request->alamat_antar
+                    . ($request->catatan ? ' | Catatan: ' . $request->catatan : '');
             } else {
-                $catatanFinal = "[AMBIL DI TOKO] " . ($request->catatan ?? 'Tidak ada catatan');
+                $catatanFinal = '[AMBIL DI TOKO] ' . ($request->catatan ?: 'Tidak ada catatan');
             }
 
             $order = \App\Models\Order::create([
-                'user_id'         => $user->id,
-                'product_id'      => $item->product_id,
-                'jumlah'          => $item->quantity,
-                'total_harga'     => $item->product->harga * $item->quantity,
-                'status'          => 'menunggu konfirmasi',
-                'catatan'         => $catatanFinal,
-                'metode_bayar'    => $request->metode_bayar,
-                'tipe_penyerahan' => $request->metode_pengantaran == 'diantar' ? 'antar' : 'ambil'
+                'kode_transaksi'     => $kodeTransaksi,
+                'sumber_order'       => 'web_pelanggan',
+                'user_id'            => $user->id,
+                'nama_pembeli'       => $user->name,
+                'no_hp_pembeli'      => $user->phone,
+                'product_id'         => $item->product_id,
+                'jumlah'             => $item->quantity,
+                'total_harga'        => $item->product->harga * $item->quantity,
+                'harga_modal_satuan' => (int) ($item->product->harga_modal ?? 0),
+                'status'             => 'menunggu konfirmasi',
+                'catatan'            => $catatanFinal,
+                'metode_bayar'       => $request->metode_bayar,
+                'tipe_penyerahan'    => $request->metode_pengantaran === 'diantar' ? 'antar' : 'ambil',
+                'area_perumahan'     => $request->metode_pengantaran === 'diantar' ? $request->area_perumahan : null,
+                'alamat_antar'       => $request->metode_pengantaran === 'diantar' ? $request->alamat_antar : null,
             ]);
 
             if (!$orderPertama) {
                 $orderPertama = $order;
             }
 
-            $item->product->decrement('stok', $item->quantity);
+            if (!$item->product->isLayananKonter()) {
+                $item->product->decrement('stok', $item->quantity);
+            }
         }
 
         if ($orderPertama) {
-            $orderPertama->refresh();
-            $orderPertama->total_harga = $grandTotal;
-
             $admin = \App\Models\User::where('role', 'admin')->first();
             if ($admin) {
                 $admin->notify(new \App\Notifications\OrderBaruNotification($orderPertama));
@@ -215,6 +243,6 @@ class CartController extends Controller
 
         Cart::where('user_id', $user->id)->delete();
 
-        return redirect()->route('pelanggan.order.index')->with('success', 'Pesananmu berhasil dibuat!');
+        return redirect()->route('pelanggan.order.index')->with('success', 'Pesananmu (' . $kodeTransaksi . ') berhasil dibuat!');
     }
 }

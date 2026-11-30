@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChoiATK - Toko Alat Tulis Kantor Terlengkap & Terpercaya</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $storeSetting->nama_toko ?? 'Rizal Cell' }} — ATK, Konter Pulsa & Kerupuk Terlengkap</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -29,7 +30,13 @@
     <header class="sticky top-0 z-50 w-full border-b border-slate-100 bg-white/80 backdrop-blur-md transition-all duration-300">
         <div class="mx-auto flex max-w-7xl items-center justify-between p-4 md:px-8">
             <a href="#" class="flex items-center gap-2.5 group">
-                <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-10 sm:h-14 w-auto group-hover:scale-105 transition-transform duration-300">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+                    RC
+                </div>
+                <div class="text-left">
+                    <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 block leading-none">{{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">ATK · Konter · Kerupuk</span>
+                </div>
             </a>
 
             <nav class="hidden md:flex items-center gap-8">
@@ -101,18 +108,20 @@
         </div>
     </header>
 
+    <x-store-status-banner/>
+
     <section class="relative overflow-hidden pt-12 pb-24 md:pt-16 md:pb-32 bg-gradient-to-b from-blue-50/50 via-white to-[#F8FAFC]">
         <div class="mx-auto max-w-7xl px-4 md:px-8 relative z-10 text-center">
 
             <div data-aos="fade-up">
                 <div class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 px-4 py-1.5 mb-6 hover:scale-102 transition duration-300">
                     <span class="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="text-xs font-bold text-emerald-700 tracking-wide uppercase">Cari Kebutuhan ATK Sekarang ➡️</span>
+                    <span class="text-xs font-bold text-emerald-700 tracking-wide uppercase">Pangauban Silih Asih & Griya Asih Pangauban</span>
                 </div>
 
                 <h1 class="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl md:text-6xl leading-[1.15] mb-8">
-                    <span class="text-blue-600">ATK</span> Terlengkap<br>
-                    Untuk Anda.
+                    <span class="text-blue-600">ATK, Konter & Kerupuk</span><br>
+                    Dalam Satu Toko.
                 </h1>
             </div>
 
@@ -220,19 +229,152 @@
         <div class="absolute bottom-[10%] right-[-10%] w-96 h-96 bg-emerald-400/10 rounded-full blur-[120px] pointer-events-none"></div>
     </section>
 
+    @php
+        $waToko = $storeSetting?->whatsappClean() ?: '6281213192110';
+        $areaList = $storeSetting?->areaAntarList() ?? ['Pangauban Silih Asih', 'Griya Asih Pangauban'];
+        $statusAntarNow = $storeSetting?->statusAntarSaatIni() ?? ['bisa_antar' => true, 'pesan' => ''];
+        $minBelanjaAntar = $storeSetting?->min_belanja_antar ?? 10000;
+    @endphp
+
     <section id="katalog" class="mx-auto max-w-7xl px-4 md:px-8 py-16"
              x-data="{
                 products: {{ json_encode($products) }},
                 categories: {{ json_encode($categories) }},
+                tokoBuka: {{ ($storeSetting->is_toko_buka ?? true) ? 'true' : 'false' }},
+                antarAktif: {{ ($storeSetting->is_antar_aktif ?? true) ? 'true' : 'false' }},
+                minBelanjaAntar: {{ (int) $minBelanjaAntar }},
+                areaList: {{ json_encode($areaList) }},
+                waToko: '{{ $waToko }}',
+                statusAntarPesan: {{ json_encode($statusAntarNow['pesan'] ?? '') }},
+                activeDivisi: 'semua',
                 activeCategory: 'Semua',
                 search: '',
                 currentPage: 1,
-                itemsPerPage: 5,
+                itemsPerPage: 8,
+
+                // Keranjang Publik (Tanpa Login)
+                cart: [],
+                drawerOpen: false,
+                submitting: false,
+                formError: '',
+                successData: null,
+                form: {
+                    nama_pembeli: '{{ auth()->check() ? addslashes(auth()->user()->name) : '' }}',
+                    no_hp_pembeli: '{{ auth()->check() ? addslashes(auth()->user()->phone ?? '') : '' }}',
+                    tipe_penyerahan: 'ambil',
+                    area_perumahan: '{{ $areaList[0] ?? 'Pangauban Silih Asih' }}',
+                    alamat_antar: '{{ auth()->check() ? addslashes(auth()->user()->alamat ?? '') : '' }}',
+                    metode_bayar: 'cash',
+                    catatan: ''
+                },
+
+                initCart() {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('rizal_cell_cart') || '[]');
+                        if (Array.isArray(saved)) {
+                            this.cart = saved.filter(item => this.products.some(p => p.id === item.id));
+                        }
+                    } catch (e) { this.cart = []; }
+                },
+                saveCart() {
+                    localStorage.setItem('rizal_cell_cart', JSON.stringify(this.cart));
+                },
+                cartItem(productId) {
+                    return this.cart.find(i => i.id === productId);
+                },
+                addToCart(p) {
+                    if (!this.tokoBuka) return;
+                    const existing = this.cartItem(p.id);
+                    if (existing) {
+                        if (p.tipe_produk === 'layanan_konter' || existing.qty < p.stok) {
+                            existing.qty++;
+                        }
+                    } else {
+                        this.cart.push({ id: p.id, nama: p.nama, harga: p.harga, satuan: p.satuan || 'pcs', stok: p.stok, qty: 1 });
+                    }
+                    this.saveCart();
+                },
+                incQty(item) {
+                    if (item.qty < item.stok) {
+                        item.qty++;
+                        this.saveCart();
+                    }
+                },
+                decQty(item) {
+                    if (item.qty > 1) {
+                        item.qty--;
+                    } else {
+                        this.cart = this.cart.filter(i => i.id !== item.id);
+                    }
+                    this.saveCart();
+                },
+                removeFromCart(id) {
+                    this.cart = this.cart.filter(i => i.id !== id);
+                    this.saveCart();
+                },
+                get cartCount() {
+                    return this.cart.reduce((sum, i) => sum + i.qty, 0);
+                },
+                get cartTotal() {
+                    return this.cart.reduce((sum, i) => sum + (i.harga * i.qty), 0);
+                },
+                get bisaAntar() {
+                    return this.tokoBuka && this.antarAktif && this.cartTotal >= this.minBelanjaAntar;
+                },
+                waKonterLink(p) {
+                    const text = `Halo {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}, saya mau order layanan konter: ${p.nama} (${this.formatHarga(p.harga)}).`;
+                    return `https://wa.me/${this.waToko}?text=${encodeURIComponent(text)}`;
+                },
+                async submitOrderWa() {
+                    this.formError = '';
+                    if (this.cart.length === 0) {
+                        this.formError = 'Keranjang masih kosong.';
+                        return;
+                    }
+                    if (this.form.tipe_penyerahan === 'antar' && !this.bisaAntar) {
+                        this.formError = `Minimal belanja untuk layanan antar adalah ${this.formatHarga(this.minBelanjaAntar)}.`;
+                        return;
+                    }
+                    this.submitting = true;
+                    try {
+                        const res = await fetch('{{ route('public.order.store') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name=\"csrf-token\"]').content
+                            },
+                            body: JSON.stringify({
+                                ...this.form,
+                                items: this.cart.map(i => ({ product_id: i.id, quantity: i.qty }))
+                            })
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            this.formError = data.message || (data.errors ? Object.values(data.errors).flat()[0] : 'Gagal memproses pesanan.');
+                            return;
+                        }
+                        this.cart = [];
+                        this.saveCart();
+                        this.successData = data;
+                        window.open(data.whatsapp_url, '_blank');
+                    } catch (err) {
+                        this.formError = 'Terjadi gangguan jaringan. Silakan coba lagi.';
+                    } finally {
+                        this.submitting = false;
+                    }
+                },
+                get filteredCategories() {
+                    if (this.activeDivisi === 'semua') return this.categories;
+                    return this.categories.filter(c => (c.divisi || 'atk') === this.activeDivisi);
+                },
                 get filteredProducts() {
                     return this.products.filter(p => {
+                        const divisiProduk = (p.category && p.category.divisi) ? p.category.divisi : 'atk';
+                        const matchesDivisi = this.activeDivisi === 'semua' || divisiProduk === this.activeDivisi;
                         const matchesSearch = p.nama.toLowerCase().includes(this.search.toLowerCase());
-                        const matchesCategory = this.activeCategory === 'Semua' || p.category.nama === this.activeCategory;
-                        return matchesSearch && matchesCategory;
+                        const matchesCategory = this.activeCategory === 'Semua' || (p.category && p.category.nama === this.activeCategory);
+                        return matchesDivisi && matchesSearch && matchesCategory;
                     });
                 },
                 get paginatedProducts() {
@@ -245,24 +387,53 @@
                 formatHarga(harga) {
                     return 'Rp ' + Number(harga).toLocaleString('id-ID');
                 },
+                divisiLabel(divisi) {
+                    if (divisi === 'kerupuk') return 'Kerupuk';
+                    if (divisi === 'konter') return 'Konter';
+                    return 'ATK';
+                },
                 nextPage() {
                     if (this.currentPage < this.totalPages) this.currentPage++;
                 },
                 prevPage() {
                     if (this.currentPage > 1) this.currentPage--;
                 }
-             }" x-init="$watch('activeCategory', value => currentPage = 1); $watch('search', value => currentPage = 1)">
+             }" x-init="initCart(); $watch('activeDivisi', () => { activeCategory = 'Semua'; currentPage = 1; }); $watch('activeCategory', () => currentPage = 1); $watch('search', () => currentPage = 1); $watch('cartTotal', () => { if (!bisaAntar && form.tipe_penyerahan === 'antar') form.tipe_penyerahan = 'ambil'; })">
 
-        <div class="text-center max-w-3xl mx-auto mb-12" data-aos="fade-up">
+        <div class="text-center max-w-3xl mx-auto mb-10" data-aos="fade-up">
             <div class="inline-block rounded-full bg-slate-100 border border-slate-200 px-4 py-1 mb-4">
                 <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Daftar Harga</span>
             </div>
             <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
-                Daftar Harga Langsung
+                Daftar Produk & Tarif {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}
             </h2>
             <p class="mt-3 text-sm text-slate-500 leading-relaxed">
-                Lebih murah dari harga pasar, stok dan harga di bawah ini selalu diperbarui secara real-time.
+                ATK, Kerupuk, Voucher Fisik, dan Daftar Tarif Konter — stok dan harga diperbarui langsung dari toko.
             </p>
+        </div>
+
+        {{-- Tab Divisi Utama --}}
+        <div class="flex flex-wrap justify-center gap-2.5 mb-6" data-aos="fade-up" data-aos-delay="50">
+            <button @click="activeDivisi = 'semua'"
+                    :class="activeDivisi === 'semua' ? 'bg-slate-900 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'"
+                    class="rounded-2xl px-5 py-2.5 text-xs font-bold transition">
+                Semua Divisi
+            </button>
+            <button @click="activeDivisi = 'atk'"
+                    :class="activeDivisi === 'atk' ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-blue-50 hover:text-blue-700'"
+                    class="rounded-2xl px-5 py-2.5 text-xs font-bold transition">
+                ATK
+            </button>
+            <button @click="activeDivisi = 'kerupuk'"
+                    :class="activeDivisi === 'kerupuk' ? 'bg-amber-500 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-amber-50 hover:text-amber-700'"
+                    class="rounded-2xl px-5 py-2.5 text-xs font-bold transition">
+                Kerupuk
+            </button>
+            <button @click="activeDivisi = 'konter'"
+                    :class="activeDivisi === 'konter' ? 'bg-purple-600 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-purple-50 hover:text-purple-700'"
+                    class="rounded-2xl px-5 py-2.5 text-xs font-bold transition">
+                Konter & Pulsa
+            </button>
         </div>
 
         <div data-aos="fade-up" data-aos-delay="100">
@@ -273,7 +444,7 @@
                             class="rounded-full px-5 py-2 text-xs font-bold transition duration-300">
                         Semua
                     </button>
-                    <template x-for="cat in categories" :key="cat.id">
+                    <template x-for="cat in filteredCategories" :key="cat.id">
                         <button @click="activeCategory = cat.nama"
                                 :class="activeCategory === cat.nama ? 'bg-blue-600 text-white shadow-md shadow-blue-500/10' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-100'"
                                 class="rounded-full px-5 py-2 text-xs font-bold transition duration-300"
@@ -316,44 +487,62 @@
                                             <span class="text-[10px] font-normal text-slate-400" x-text="p.deskripsi || 'Tidak ada deskripsi'"></span>
                                         </div>
                                     </td>
-                                    <td class="p-5 font-extrabold text-blue-600 text-sm" x-text="formatHarga(p.harga)"></td>
+                                    <td class="p-5 font-extrabold text-blue-600 text-sm">
+                                        <span x-text="formatHarga(p.harga)"></span>
+                                        <span class="text-[10px] font-medium text-slate-400" x-text="'/' + (p.satuan || 'pcs')"></span>
+                                    </td>
                                     <td class="p-5">
-                                        <template x-if="p.stok === 0">
+                                        <template x-if="p.tipe_produk === 'layanan_konter'">
+                                            <span class="inline-flex items-center rounded-full bg-purple-50 px-3 py-1 text-[10px] font-bold text-purple-700 border border-purple-200">Layanan Konter</span>
+                                        </template>
+                                        <template x-if="p.tipe_produk !== 'layanan_konter' && p.stok === 0">
                                             <span class="inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-[10px] font-bold text-red-600 border border-red-100">Habis</span>
                                         </template>
-                                        <template x-if="p.stok > 0 && p.stok <= p.stok_minimum">
+                                        <template x-if="p.tipe_produk !== 'layanan_konter' && p.stok > 0 && p.stok <= p.stok_minimum">
                                             <span class="inline-flex items-center rounded-full bg-amber-50 px-3 py-1 text-[10px] font-bold text-amber-600 border border-amber-100">Menipis</span>
                                         </template>
-                                        <template x-if="p.stok > p.stok_minimum">
+                                        <template x-if="p.tipe_produk !== 'layanan_konter' && p.stok > p.stok_minimum">
                                             <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-bold text-emerald-600 border border-emerald-100">Tersedia</span>
                                         </template>
                                     </td>
                                     <td class="p-5 text-center">
-                                        @auth
-                                            <template x-if="p.stok > 0">
-                                                <a :href="'{{ route('login') }}?search=' + encodeURIComponent(p.nama)"
-                                                   class="inline-flex items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 text-xs font-bold shadow-sm shadow-blue-500/10 transition-all duration-300">
-                                                    Beli Sekarang
-                                                </a>
-                                            </template>
-                                            <template x-if="p.stok === 0">
-                                                <button disabled class="inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-400 px-5 py-2 text-xs font-bold border border-slate-200 cursor-not-allowed">
-                                                    Habis
-                                                </button>
-                                            </template>
-                                        @else
-                                            <template x-if="p.stok > 0">
-                                                <a href="{{ route('login') }}"
-                                                   class="inline-flex items-center justify-center rounded-full bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 text-xs font-bold shadow-sm shadow-blue-500/10 transition-all duration-300">
-                                                    Beli Sekarang
-                                                </a>
-                                            </template>
-                                            <template x-if="p.stok === 0">
-                                                <button disabled class="inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-400 px-5 py-2 text-xs font-bold border border-slate-200 cursor-not-allowed">
-                                                    Habis
-                                                </button>
-                                            </template>
-                                        @endauth
+                                        <template x-if="!tokoBuka">
+                                            <button disabled class="inline-flex items-center justify-center rounded-full bg-red-50 text-red-400 px-5 py-2 text-xs font-bold border border-red-100 cursor-not-allowed">
+                                                Toko Tutup
+                                            </button>
+                                        </template>
+                                        <template x-if="tokoBuka">
+                                            <div>
+                                                <template x-if="p.tipe_produk === 'layanan_konter'">
+                                                    <a :href="waKonterLink(p)" target="_blank"
+                                                       class="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold shadow-sm transition-all duration-200">
+                                                        Order via WA
+                                                    </a>
+                                                </template>
+                                                <template x-if="p.tipe_produk !== 'layanan_konter' && p.stok > 0">
+                                                    <div class="inline-flex items-center justify-center">
+                                                        <template x-if="!cartItem(p.id)">
+                                                            <button type="button" @click="addToCart(p)"
+                                                                    class="inline-flex items-center justify-center gap-1 rounded-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-xs font-bold shadow-sm shadow-blue-500/10 transition active:scale-95">
+                                                                + Keranjang
+                                                            </button>
+                                                        </template>
+                                                        <template x-if="cartItem(p.id)">
+                                                            <div class="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-2 py-1">
+                                                                <button type="button" @click="decQty(cartItem(p.id))" class="w-6 h-6 rounded-full bg-white text-blue-700 font-extrabold hover:bg-blue-100 transition">−</button>
+                                                                <span class="text-xs font-extrabold text-blue-800 min-w-[18px]" x-text="cartItem(p.id).qty"></span>
+                                                                <button type="button" @click="incQty(cartItem(p.id))" class="w-6 h-6 rounded-full bg-blue-600 text-white font-extrabold hover:bg-blue-700 transition">+</button>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                                <template x-if="p.tipe_produk !== 'layanan_konter' && p.stok === 0">
+                                                    <button disabled class="inline-flex items-center justify-center rounded-full bg-slate-100 text-slate-400 px-5 py-2 text-xs font-bold border border-slate-200 cursor-not-allowed">
+                                                        Habis
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </template>
                                     </td>
                                 </tr>
                             </template>
@@ -397,6 +586,177 @@
 
             </div>
         </div>
+
+        {{-- Floating Cart Bar (Muncul otomatis saat ada barang di keranjang publik) --}}
+        <div x-show="cartCount > 0 && tokoBuka"
+             x-transition
+             style="display: none;"
+             class="fixed bottom-5 right-5 left-5 sm:left-auto z-40">
+            <button type="button" @click="drawerOpen = true; successData = null; formError = '';"
+                    class="w-full sm:w-auto flex items-center justify-between gap-4 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3.5 rounded-2xl shadow-2xl shadow-emerald-600/30 transition active:scale-95">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-sm" x-text="cartCount"></span>
+                    <div class="text-left">
+                        <span class="block text-[11px] text-emerald-100 font-semibold leading-none">Pesan Cepat via WA</span>
+                        <span class="block text-sm font-extrabold mt-0.5" x-text="formatHarga(cartTotal)"></span>
+                    </div>
+                </div>
+                <span class="bg-white text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-extrabold">Checkout →</span>
+            </button>
+        </div>
+
+        {{-- Slide-Over Drawer Checkout WA (Tanpa Wajib Login) --}}
+        <template x-teleport="body">
+            <div x-show="drawerOpen" class="fixed inset-0 z-[9999] flex justify-end" style="display: none;">
+                <div @click="drawerOpen = false" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"></div>
+
+                <div class="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">Checkout Cepat via WhatsApp</h3>
+                            <p class="text-[11px] text-slate-500">Tanpa perlu login — pesanan otomatis masuk ke {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}.</p>
+                        </div>
+                        <button type="button" @click="drawerOpen = false" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">✕</button>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto p-6 space-y-5">
+                        <template x-if="successData">
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-3">
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+                                <h4 class="text-base font-extrabold text-emerald-900">Pesanan Tercatat!</h4>
+                                <p class="text-xs text-emerald-700 leading-relaxed">
+                                    Kode pesanan: <strong x-text="successData.kode_transaksi"></strong>.<br>
+                                    Klik tombol di bawah jika WhatsApp tidak terbuka otomatis.
+                                </p>
+                                <a :href="successData.whatsapp_url" target="_blank"
+                                   class="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl text-sm font-bold shadow-md transition">
+                                    Buka WhatsApp Sekarang
+                                </a>
+                            </div>
+                        </template>
+
+                        <div x-show="formError" class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-semibold" x-text="formError"></div>
+
+                        <template x-if="!successData">
+                            <div class="space-y-5">
+                                <div class="space-y-2.5">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Belanja</p>
+                                    <template x-if="cart.length === 0">
+                                        <p class="text-xs text-slate-400 italic py-4 text-center">Keranjang masih kosong.</p>
+                                    </template>
+                                    <template x-for="item in cart" :key="item.id">
+                                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                            <div class="min-w-0">
+                                                <p class="text-xs font-bold text-slate-800 truncate" x-text="item.nama"></p>
+                                                <p class="text-[11px] text-slate-400" x-text="formatHarga(item.harga) + ' / ' + item.satuan"></p>
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <button type="button" @click="decQty(item)" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold">−</button>
+                                                <span class="text-xs font-extrabold w-5 text-center" x-text="item.qty"></span>
+                                                <button type="button" @click="incQty(item)" class="w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-bold">+</button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="space-y-4 border-t border-slate-100 pt-4">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Nama Anda *</label>
+                                            <input type="text" x-model="form.nama_pembeli" placeholder="Contoh: Bu Ani"
+                                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">No. WhatsApp *</label>
+                                            <input type="text" x-model="form.no_hp_pembeli" placeholder="0812xxxx"
+                                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Penyerahan Barang *</label>
+                                        <div class="grid grid-cols-2 gap-2.5">
+                                            <button type="button" @click="form.tipe_penyerahan = 'ambil'"
+                                                    :class="form.tipe_penyerahan === 'ambil' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600'"
+                                                    class="p-3 rounded-xl border text-left transition">
+                                                <span class="text-xs font-bold block">Ambil di Toko</span>
+                                                <span class="text-[10px] text-slate-400">Blok L-10 Jl. Mawar</span>
+                                            </button>
+                                            <button type="button" @click="if(bisaAntar) form.tipe_penyerahan = 'antar'" :disabled="!bisaAntar"
+                                                    :class="!bisaAntar ? 'opacity-50 cursor-not-allowed bg-slate-50 border-dashed border-slate-200 text-slate-400' : (form.tipe_penyerahan === 'antar' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600')"
+                                                    class="p-3 rounded-xl border text-left transition">
+                                                <span class="text-xs font-bold block">Antar ke Rumah</span>
+                                                <span class="text-[10px]" x-text="'Min. ' + formatHarga(minBelanjaAntar)"></span>
+                                            </button>
+                                        </div>
+
+                                        <p x-show="antarAktif && cartTotal < minBelanjaAntar" class="text-[11px] text-amber-600 mt-1.5">
+                                            Tambah belanja <strong x-text="formatHarga(minBelanjaAntar - cartTotal)"></strong> lagi agar bisa diantar ke rumah.
+                                        </p>
+                                        <p x-show="!antarAktif" class="text-[11px] text-amber-600 mt-1.5">
+                                            Layanan antar sedang dinonaktifkan sementara oleh toko.
+                                        </p>
+                                    </div>
+
+                                    <div x-show="form.tipe_penyerahan === 'antar'" class="space-y-3 p-3.5 rounded-xl bg-blue-50/60 border border-blue-100">
+                                        <p class="text-[11px] text-blue-800 leading-relaxed" x-text="statusAntarPesan"></p>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Perumahan *</label>
+                                            <select x-model="form.area_perumahan" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+                                                <template x-for="area in areaList" :key="area">
+                                                    <option :value="area" x-text="area"></option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Blok / Nomor Rumah *</label>
+                                            <input type="text" x-model="form.alamat_antar" placeholder="Contoh: Blok C4 No. 12"
+                                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Metode Pembayaran *</label>
+                                        <div class="grid grid-cols-2 gap-2.5">
+                                            <button type="button" @click="form.metode_bayar = 'cash'"
+                                                    :class="form.metode_bayar === 'cash' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-600'"
+                                                    class="p-3 rounded-xl border text-left transition">
+                                                <span class="text-xs font-bold block">Cash / Tunai</span>
+                                                <span class="text-[10px] text-slate-400" x-text="form.tipe_penyerahan === 'antar' ? 'Bayar COD saat diantar' : 'Bayar di toko'"></span>
+                                            </button>
+                                            <button type="button" @click="form.metode_bayar = 'transfer'"
+                                                    :class="form.metode_bayar === 'transfer' ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-slate-200 text-slate-600'"
+                                                    class="p-3 rounded-xl border text-left transition">
+                                                <span class="text-xs font-bold block">Transfer</span>
+                                                <span class="text-[10px] text-slate-400">Transfer Bank / QRIS</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Catatan Tambahan (Opsional)</label>
+                                        <textarea x-model="form.catatan" rows="2" placeholder="Contoh: Tolong pisah plastiknya..."
+                                                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs resize-none focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="!successData" class="p-5 border-t border-slate-100 bg-white space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-500">Total Belanja</span>
+                            <span class="text-lg font-extrabold text-blue-700" x-text="formatHarga(cartTotal)"></span>
+                        </div>
+                        <button type="button" @click="submitOrderWa()" :disabled="submitting || cart.length === 0"
+                                class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition">
+                            <span x-show="!submitting">Kirim Pesanan ke WhatsApp</span>
+                            <span x-show="submitting">Menyimpan Pesanan...</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
     </section>
 
     <section id="layanan" class="mx-auto max-w-7xl px-4 md:px-8 py-16">
@@ -622,12 +982,13 @@
 
                 <div class="md:col-span-1">
                     <a href="#" class="inline-block group mb-6">
-                        <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 group-hover:scale-105 transition-transform duration-300">
-                            <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-10 sm:h-14 w-auto object-contain">
+                        <div class="bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-100 group-hover:scale-105 transition-transform duration-300">
+                            <span class="text-lg font-extrabold text-blue-600 block leading-none">{{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">ATK · Konter · Kerupuk</span>
                         </div>
                     </a>
                     <p class="text-xs text-blue-100 leading-relaxed mb-4">
-                        Solusi terlengkap, termurah, dan terpercaya untuk menjaga kelancaran sekaligus digitalitas alat tulis kantor & sekolah Anda.
+                        Toko keluarga terlengkap di Pangauban Silih Asih & Griya Asih Pangauban untuk ATK, Pulsa/Konter, dan Kerupuk.
                     </p>
                 </div>
 
@@ -635,6 +996,7 @@
                     <h3 class="text-sm font-bold uppercase tracking-wider text-blue-100 mb-6">Pembayaran</h3>
                     <div class="flex flex-wrap gap-2">
                         <span class="bg-white/10 border border-white/10 px-3 py-1 rounded text-[10px] font-bold text-white">CASH</span>
+                        <span class="bg-white/10 border border-white/10 px-3 py-1 rounded text-[10px] font-bold text-white">TRANSFER</span>
                     </div>
                 </div>
 
@@ -672,8 +1034,8 @@
             </div>
 
             <div class="border-t border-blue-500 pt-8 mt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-blue-200">
-                <span>Copyright © 2026 ChoiATK. All Rights Reserved.</span>
-                <span class="font-medium">Made with ❤️ for ChoiATK Project</span>
+                <span>Copyright © {{ date('Y') }} {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}. All Rights Reserved.</span>
+                <span class="font-medium">Pangauban Silih Asih & Griya Asih Pangauban</span>
             </div>
         </div>
     </footer>

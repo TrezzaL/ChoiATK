@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar � ChoiATK | Premium Registration</title>
+    <title>Daftar � Rizal Cell | Premium Registration</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body {
@@ -57,7 +57,7 @@
                 <!-- Logo Area -->
                 <div class="mb-5">
                     <a href="/" class="block group">
-                        <img src="{{ asset('images/logo.png') }}" alt="ChoiATK Logo" class="h-10 sm:h-12 w-auto group-hover:scale-105 transition-transform duration-300">
+                        <img src="{{ asset('images/logo.png') }}" alt="Rizal Cell Logo" class="h-10 sm:h-12 w-auto group-hover:scale-105 transition-transform duration-300">
                     </a>
                 </div>
                 <div class="mb-10 text-center lg:text-left">
@@ -258,16 +258,16 @@
         <div class="flex min-h-full items-center justify-center p-4">
             <div x-show="termsModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-4" x-transition:enter-end="opacity-100 scale-100 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 scale-100 translate-y-0" x-transition:leave-end="opacity-0 scale-95 translate-y-4" class="relative w-full max-w-lg bg-white p-6 rounded-2xl border border-slate-100 shadow-2xl text-left transition-all">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-                    <h3 class="text-lg font-bold text-slate-900">Syarat & Ketentuan ChoiATK</h3>
+                    <h3 class="text-lg font-bold text-slate-900">Syarat & Ketentuan Rizal Cell</h3>
                     <button type="button" @click="termsModal = false" class="text-slate-400 hover:text-slate-600 p-1.5 hover:bg-slate-50 rounded-xl transition">?</button>
                 </div>
                 <div class="max-h-72 overflow-y-auto text-sm text-slate-600 space-y-3 pr-1 leading-relaxed">
                     <p class="font-semibold text-slate-800">1. Ketentuan Umum</p>
-                    <p>Dengan mendaftar di ChoiATK, Anda menyatakan bahwa data yang dimasukkan (Nama, No. HP, Email) adalah data asli dan valid untuk keperluan konfirmasi pesanan.</p>
+                    <p>Dengan mendaftar di Rizal Cell, Anda menyatakan bahwa data yang dimasukkan (Nama, No. HP, Email) adalah data asli dan valid untuk keperluan konfirmasi pesanan.</p>
                     <p class="font-semibold text-slate-800">2. Pemesanan & Pembayaran</p>
                     <p>Setiap orderan masuk harus melewati proses verifikasi oleh Admin. Untuk metode bayar tunai (CASH), transaksi dianggap selesai jika pembayaran dilakukan langsung di kasir toko resmi kami.</p>
                     <p class="font-semibold text-slate-800">3. Keamanan Akun</p>
-                    <p>Anda bertanggung jawab penuh menjaga kerahasiaan password akun Anda. Pihak ChoiATK tidak bertanggung jawab atas kerugian yang diakibatkan kelalaian pengguna.</p>
+                    <p>Anda bertanggung jawab penuh menjaga kerahasiaan password akun Anda. Pihak Rizal Cell tidak bertanggung jawab atas kerugian yang diakibatkan kelalaian pengguna.</p>
                 </div>
                 <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
                     <button type="button" @click="termsModal = false" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition shadow-md shadow-indigo-500/10">

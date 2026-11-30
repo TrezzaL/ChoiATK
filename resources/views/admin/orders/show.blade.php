@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Pesanan — Panel Admin ChoiATK</title>
+    <title>Detail Pesanan — Panel Admin {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -123,13 +123,19 @@
                                 </div>
                                 <h3 class="text-sm font-bold text-slate-900">Catatan & Lokasi Alamat Kirim</h3>
                             </div>
-                            <div class="p-6">
+                            <div class="p-6 space-y-3">
+                                @if($order->tipe_penyerahan === 'antar' && ($order->area_perumahan || $order->alamat_antar))
+                                    <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-900 space-y-1">
+                                        <p class="font-bold uppercase tracking-wider text-[10px] text-indigo-600">Alamat Pengantaran Perumahan</p>
+                                        <p class="text-sm font-extrabold">{{ $order->area_perumahan }} — {{ $order->alamat_antar }}</p>
+                                    </div>
+                                @endif
                                 @if($order->catatan)
                                     <p class="text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-100 font-medium leading-relaxed">
                                         {{ $order->catatan }}
                                     </p>
                                 @else
-                                    <p class="text-sm text-slate-400 italic">Tidak ada catatan alamat dari pembeli.</p>
+                                    <p class="text-sm text-slate-400 italic">Tidak ada catatan tambahan dari pembeli.</p>
                                 @endif
                             </div>
                         </div>
@@ -147,13 +153,29 @@
                                 <h3 class="text-sm font-bold text-slate-900">Data Transaksi</h3>
                             </div>
                             <div class="p-6 space-y-4">
+                                @if($order->kode_transaksi)
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-semibold text-slate-400">Kode Transaksi</span>
+                                        <span class="font-bold text-slate-700 text-xs bg-slate-100 px-2 py-0.5 rounded">{{ $order->kode_transaksi }}</span>
+                                    </div>
+                                @endif
                                 <div class="flex justify-between items-center">
-                                    <span class="text-xs font-semibold text-slate-400">Nama Pemesan</span>
-                                    <span class="font-bold text-slate-800 text-sm">{{ $order->user->name }}</span>
+                                    <span class="text-xs font-semibold text-slate-400">Sumber Order</span>
+                                    <span class="font-bold text-[11px] px-2.5 py-0.5 rounded-lg border {{ $order->sumberOrderBadgeClass() }}">{{ $order->sumberOrderLabel() }}</span>
                                 </div>
                                 <div class="flex justify-between items-center">
-                                    <span class="text-xs font-semibold text-slate-400">No. Telepon</span>
-                                    <span class="font-semibold text-slate-800 text-sm">{{ $order->user->phone ?? '—' }}</span>
+                                    <span class="text-xs font-semibold text-slate-400">Nama Pemesan</span>
+                                    <span class="font-bold text-slate-800 text-sm">{{ $order->namaPembeli() }}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-xs font-semibold text-slate-400">No. WhatsApp</span>
+                                    @if($order->whatsappPembeliLink())
+                                        <a href="{{ $order->whatsappPembeliLink() }}" target="_blank" class="font-bold text-emerald-600 hover:text-emerald-700 text-sm underline">
+                                            {{ $order->noHpPembeli() }}
+                                        </a>
+                                    @else
+                                        <span class="font-semibold text-slate-800 text-sm">{{ $order->noHpPembeli() ?? '—' }}</span>
+                                    @endif
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-xs font-semibold text-slate-400">Penyerahan</span>
@@ -163,7 +185,7 @@
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-xs font-semibold text-slate-400">Metode Bayar</span>
-                                    <span class="font-bold text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 uppercase border border-slate-200">{{ $order->metode_bayar }}</span>
+                                    <span class="font-bold text-xs px-2.5 py-1 rounded-lg uppercase border {{ $order->metodeBayarBadgeClass() }}">{{ $order->metodeBayarLabel() }}</span>
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-xs font-semibold text-slate-400">Waktu Order</span>

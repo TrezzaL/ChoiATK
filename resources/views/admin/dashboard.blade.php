@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Admin — ChoiATK</title>
+    <title>Dashboard Admin — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -26,7 +26,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Selamat Datang Kembali!</h2>
-                        <p class="text-sm text-slate-500 mt-1">Halo, <span class="font-semibold text-blue-600">{{ auth()->user()->name }}</span> — kelola toko ChoiATK kamu hari ini.</p>
+                        <p class="text-sm text-slate-500 mt-1">Halo, <span class="font-semibold text-blue-600">{{ auth()->user()->name }}</span> — kelola toko {{ $storeSetting->nama_toko ?? 'Rizal Cell' }} hari ini.</p>
                     </div>
                     <div class="flex items-center gap-2 text-xs text-slate-400 bg-white border border-slate-100 px-4 py-2.5 rounded-xl shadow-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 text-blue-500">
@@ -35,6 +35,38 @@
                         {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}
                     </div>
                 </div>
+
+                {{-- Kontrol Cepat Buka/Tutup Toko & Layanan Antar --}}
+                @if(isset($storeSetting))
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold {{ $storeSetting->is_toko_buka ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
+                                <span class="w-2 h-2 rounded-full {{ $storeSetting->is_toko_buka ? 'bg-emerald-500 animate-pulse' : 'bg-red-500' }}"></span>
+                                Toko: {{ $storeSetting->is_toko_buka ? 'BUKA' : 'TUTUP SEMENTARA' }}
+                            </span>
+                            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold {{ $storeSetting->is_antar_aktif ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                                Antar: {{ $storeSetting->is_antar_aktif ? 'AKTIF (' . $storeSetting->jadwalAntarHariIni()['label'] . ')' : 'NONAKTIF' }}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <form method="POST" action="{{ route('admin.settings.toggle_toko') }}">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $storeSetting->is_toko_buka ? 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white' }}">
+                                    {{ $storeSetting->is_toko_buka ? 'Tutup Toko' : 'Buka Toko' }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.settings.toggle_antar') }}">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $storeSetting->is_antar_aktif ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200' : 'bg-blue-600 hover:bg-blue-700 text-white' }}">
+                                    {{ $storeSetting->is_antar_aktif ? 'Matikan Antar' : 'Aktifkan Antar' }}
+                                </button>
+                            </form>
+                            <a href="{{ route('admin.settings.index') }}" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                                Pengaturan
+                            </a>
+                        </div>
+                    </div>
+                @endif
 
                 {{-- Statistics Cards --}}
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
@@ -272,7 +304,7 @@
                         {{-- Mini Info Card --}}
                         <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-6 text-white shadow-lg shadow-blue-500/20">
                             <p class="text-[11px] font-bold uppercase tracking-widest text-blue-200 mb-2">Info Sistem</p>
-                            <p class="text-lg font-extrabold leading-snug">ChoiATK<br>Admin Panel</p>
+                            <p class="text-lg font-extrabold leading-snug">{{ $storeSetting->nama_toko ?? 'Rizal Cell' }}<br>Admin Panel</p>
                             <p class="text-xs text-blue-200 mt-2 leading-relaxed">Pantau dan kelola semua kebutuhan toko ATK kamu dari satu tempat.</p>
                             <a href="{{ route('landing') }}" target="_blank"
                                class="inline-flex items-center gap-1.5 mt-4 text-xs font-bold bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-xl transition">

@@ -9,7 +9,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
             </svg>
         </button>
-        <span class="text-slate-400 font-medium hidden sm:inline">ChoiATK</span>
+        <span class="text-slate-400 font-medium hidden sm:inline">Rizal Cell</span>
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5 text-slate-300 hidden sm:inline">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
         </svg>
@@ -180,7 +180,7 @@
                             </div>
                             <div class="text-left">
                                 <h3 class="text-base font-bold text-slate-900">Konfirmasi Keluar</h3>
-                                <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari aplikasi ChoiATK?</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Yakin ingin keluar dari aplikasi Rizal Cell?</p>
                             </div>
                         </div>
 

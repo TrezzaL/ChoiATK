@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kategori Produk — ChoiATK</title>
+    <title>Kategori Produk — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased"
@@ -27,7 +27,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Kategori Produk</h2>
-                        <p class="text-sm text-slate-500 mt-1">Kelola kelompok/kategori produk ATK toko kamu.</p>
+                        <p class="text-sm text-slate-500 mt-1">Kelola kategori untuk ATK, Kerupuk, dan Konter & Pulsa di {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}.</p>
                     </div>
                     <a href="{{ route('admin.category.create') }}"
                        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-blue-500/20 transition-all duration-200 self-start sm:self-auto">
@@ -36,6 +36,20 @@
                         </svg>
                         Tambah Kategori
                     </a>
+                </div>
+
+                {{-- Filter Divisi --}}
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('admin.category.index') }}"
+                       class="px-4 py-2 rounded-xl text-xs font-bold transition {{ !request('divisi') ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                        Semua Divisi
+                    </a>
+                    @foreach(\App\Models\Category::DIVISI_OPTIONS as $key => $label)
+                        <a href="{{ route('admin.category.index', ['divisi' => $key]) }}"
+                           class="px-4 py-2 rounded-xl text-xs font-bold transition {{ request('divisi') === $key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
                 </div>
 
                 {{-- Toast Notifications --}}
@@ -95,6 +109,7 @@
                                 <thead>
                                     <tr class="bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
                                         <th class="px-6 py-4">Nama Kategori</th>
+                                        <th class="px-6 py-4">Divisi</th>
                                         <th class="px-6 py-4">Deskripsi</th>
                                         <th class="px-6 py-4">Jumlah Produk</th>
                                         <th class="px-6 py-4 text-right">Aksi</th>
@@ -112,6 +127,11 @@
                                                 </div>
                                                 <span class="font-semibold text-slate-800 group-hover:text-blue-700 transition">{{ $category->nama }}</span>
                                             </div>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border {{ $category->divisiBadgeClass() }}">
+                                                {{ $category->divisiLabel() }}
+                                            </span>
                                         </td>
                                         <td class="px-6 py-4 text-slate-500 max-w-xs truncate">
                                             {{ $category->deskripsi ?? '—' }}

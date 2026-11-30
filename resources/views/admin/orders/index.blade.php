@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Order — ChoiATK</title>
+    <title>Manajemen Order — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -18,6 +18,134 @@
 
             <main class="p-6 md:p-8 space-y-6 animate-page-load">
 
+                {{-- Flash Messages --}}
+                @if(session('success'))
+                    <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 4000)" x-show="show"
+                         class="flex items-center gap-3 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3.5 rounded-2xl text-sm font-medium">
+                        <span class="flex-1">{{ session('success') }}</span>
+                        <button @click="show = false" class="text-emerald-500 font-bold">✕</button>
+                    </div>
+                @endif
+
+                {{-- Tab Utama: Semua | Perlu Diantar | Order WA --}}
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('admin.order.index') }}"
+                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition {{ ($tab ?? 'semua') === 'semua' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                            Semua Pesanan
+                        </a>
+                        <a href="{{ route('admin.order.index', ['tab' => 'perlu_diantar']) }}"
+                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition {{ ($tab ?? 'semua') === 'perlu_diantar' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700' }}">
+                            <span>Perlu Diantar</span>
+                            @if(($jumlahPerluDiantar ?? 0) > 0)
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ ($tab ?? 'semua') === 'perlu_diantar' ? 'bg-white text-indigo-700' : 'bg-indigo-100 text-indigo-700' }}">
+                                    {{ $jumlahPerluDiantar }}
+                                </span>
+                            @endif
+                        </a>
+                        <a href="{{ route('admin.order.index', ['tab' => 'wa_publik']) }}"
+                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition {{ ($tab ?? 'semua') === 'wa_publik' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700' }}">
+                            Order WA Publik
+                        </a>
+                    </div>
+
+                    <a href="{{ route('admin.order.create_manual') }}"
+                       class="h-10 inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-4 rounded-xl text-xs font-bold shadow-sm transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Input Order Offline
+                    </a>
+                </div>
+
+                @if(($tab ?? 'semua') === 'perlu_diantar')
+                    {{-- VIEW KHUSUS: ANTRIAN ANTAR PER PERUMAHAN & BLOK --}}
+                    <div class="space-y-5">
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
+                            <div>
+                                <p class="font-bold text-sm">Antrian Pengantaran Area Perumahan</p>
+                                <p class="text-indigo-700 mt-0.5">Pesanan dikelompokkan per perumahan & diurutkan per blok agar sekali jalan tidak bolak-balik.</p>
+                            </div>
+                            @if(isset($storeSetting))
+                                <span class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 font-bold text-indigo-700">
+                                    Jadwal Hari Ini: {{ $storeSetting->jadwalAntarHariIni()['label'] }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @forelse($antrianPerArea as $areaNama => $groups)
+                            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                                <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                                    <h3 class="text-sm font-extrabold text-slate-900">{{ $areaNama }}</h3>
+                                    <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">{{ $groups->count() }} Rumah</span>
+                                </div>
+                                <div class="divide-y divide-slate-100">
+                                    @foreach($groups as $group)
+                                        @php
+                                            $firstOrder = $group->first();
+                                            $totalGrup = $group->sum('total_harga');
+                                            $waLink = $firstOrder->whatsappPembeliLink('Halo ' . $firstOrder->namaPembeli() . ', pesanan dari ' . ($storeSetting->nama_toko ?? 'Rizal Cell') . ' sedang menuju alamat Anda.');
+                                        @endphp
+                                        <div class="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/50 transition">
+                                            <div class="space-y-1.5">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">
+                                                        {{ $firstOrder->alamat_antar ?: 'Cek Catatan' }}
+                                                    </span>
+                                                    <span class="font-bold text-slate-900 text-sm">{{ $firstOrder->namaPembeli() }}</span>
+                                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border {{ $firstOrder->metodeBayarBadgeClass() }}">
+                                                        {{ $firstOrder->metodeBayarLabel() }} · Rp {{ number_format($totalGrup, 0, ',', '.') }}
+                                                    </span>
+                                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border {{ $firstOrder->sumberOrderBadgeClass() }}">
+                                                        {{ $firstOrder->sumberOrderLabel() }}
+                                                    </span>
+                                                </div>
+                                                <p class="text-xs text-slate-600">
+                                                    {{ $group->map(fn($i) => $i->product->nama . ' (' . $i->jumlah . ' ' . ($i->product->satuan ?? 'pcs') . ')')->implode(', ') }}
+                                                </p>
+                                                @if($firstOrder->catatan)
+                                                    <p class="text-[11px] text-slate-400">{{ $firstOrder->catatan }}</p>
+                                                @endif
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                                @if($waLink)
+                                                    <a href="{{ $waLink }}" target="_blank"
+                                                       class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">
+                                                        Chat WA
+                                                    </a>
+                                                @endif
+                                                <a href="{{ route('admin.order.show', $firstOrder->id) }}"
+                                                   class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                                    Detail
+                                                </a>
+                                                @if($firstOrder->status === 'menunggu konfirmasi')
+                                                    <form method="POST" action="{{ route('admin.order.confirm', $firstOrder->id) }}">
+                                                        @csrf @method('PATCH')
+                                                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                                                            Proses & Antar
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <form method="POST" action="{{ route('admin.order.complete', $firstOrder->id) }}">
+                                                        @csrf @method('PATCH')
+                                                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                                                            Tandai Selesai
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @empty
+                            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-12 text-center">
+                                <p class="text-slate-700 font-bold text-base">Tidak ada antrian antar saat ini</p>
+                                <p class="text-xs text-slate-400 mt-1">Semua pesanan antar sudah selesai dikirim.</p>
+                            </div>
+                        @endforelse
+                    </div>
+                @else
                 {{-- Filter & Search Panel --}}
                 <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
                     <form method="GET" action="{{ route('admin.order.index') }}" id="filterForm">
@@ -140,15 +268,8 @@
                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Manajemen Order</h2>
-                        <p class="text-sm text-slate-500 mt-1">Pantau, setujui, dan kelola semua pesanan masuk dari pelanggan ChoiATK.</p>
+                        <p class="text-sm text-slate-500 mt-1">Pantau, setujui, dan kelola semua pesanan masuk dari pelanggan {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}.</p>
                     </div>
-                    <a href="{{ route('admin.order.create_manual') }}"
-                    class="h-12 inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-5 rounded-xl text-sm font-bold shadow-sm transition self-start md:self-auto">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        Input Order Offline
-                    </a>
                 </div>
 
                 {{-- Order Container (Grouped by Date) --}}
@@ -156,7 +277,7 @@
                     @forelse($orders as $tanggal => $dailyOrders)
                         @php
                             $groupedTransactions = $dailyOrders->groupBy(function($item) {
-                                return $item->user_id . '_' . $item->created_at->format('Y-m-d H:i');
+                                return $item->groupKey();
                             });
                             $totalTransaksi = $groupedTransactions->count();
                             $dateObj = \Carbon\Carbon::parse($tanggal)->locale('id');
@@ -238,8 +359,20 @@
                                                         #{{ $firstOrder->id }}
                                                     </span>
                                                 </td>
-                                                <td class="px-6 py-4 font-medium text-slate-900">
-                                                    {{ $firstOrder->user->name }}
+                                                <td class="px-6 py-4">
+                                                    <div class="flex flex-col gap-1">
+                                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                                            <span class="font-semibold text-slate-900">{{ $firstOrder->namaPembeli() }}</span>
+                                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border {{ $firstOrder->sumberOrderBadgeClass() }}">
+                                                                {{ $firstOrder->sumberOrderLabel() }}
+                                                            </span>
+                                                        </div>
+                                                        @if($firstOrder->tipe_penyerahan === 'antar')
+                                                            <span class="text-[11px] text-indigo-600 font-medium">
+                                                                Antar: {{ $firstOrder->area_perumahan ? $firstOrder->area_perumahan . ' · ' . $firstOrder->alamat_antar : 'Lihat catatan' }}
+                                                            </span>
+                                                        @endif
+                                                    </div>
                                                 </td>
                                                 <td class="px-6 py-4 text-slate-600 max-w-xs truncate" title="{{ $daftarProduk }}">
                                                     {{ $daftarProduk }}
@@ -248,8 +381,8 @@
                                                     Rp {{ number_format($totalHargaGrup,0,',','.') }}
                                                 </td>
                                                 <td class="px-6 py-4">
-                                                    <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                                                        {{ $firstOrder->metode_bayar ?? 'CASH' }}
+                                                    <span class="inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-md border {{ $firstOrder->metodeBayarBadgeClass() }}">
+                                                        {{ $firstOrder->metodeBayarLabel() }}
                                                     </span>
                                                 </td>
                                                 <td class="px-6 py-4">
@@ -291,6 +424,7 @@
                         </div>
                     @endforelse
                 </div>
+                @endif
 
             </main>
         </div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Produk ATK — ChoiATK</title>
+    <title>Daftar Produk — {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
@@ -27,6 +27,9 @@
                     class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3"
                 >
                     <form method="GET" class="flex flex-col md:flex-row items-center gap-2">
+                        @if(request('divisi'))
+                            <input type="hidden" name="divisi" value="{{ request('divisi') }}">
+                        @endif
 
                         {{-- Live Search Input --}}
                         <div class="relative flex-1 w-full">
@@ -95,7 +98,7 @@
                         </div>
 
                         {{-- Tombol Reset (Hanya muncul kalau ada pencarian atau filter aktif) --}}
-                        @if(request('search') || request('filter'))
+                        @if(request('search') || request('filter') || request('divisi'))
                             <a
                                 href="{{ route('admin.product.index') }}"
                                 class="h-10 px-4 flex items-center justify-center bg-red-50 hover:bg-red-100 rounded-xl text-sm font-bold text-red-600 border border-red-100 transition-all duration-200"
@@ -106,10 +109,25 @@
 
                     </form>
                 </div>
+
+                {{-- Filter Divisi --}}
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('admin.product.index', request()->except('divisi')) }}"
+                       class="px-4 py-2 rounded-xl text-xs font-bold transition {{ !request('divisi') ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                        Semua Divisi
+                    </a>
+                    @foreach(\App\Models\Category::DIVISI_OPTIONS as $key => $label)
+                        <a href="{{ route('admin.product.index', array_merge(request()->query(), ['divisi' => $key])) }}"
+                           class="px-4 py-2 rounded-xl text-xs font-bold transition {{ request('divisi') === $key ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Daftar Produk ATK</h2>
-                        <p class="text-sm text-slate-500 mt-1">Kelola seluruh produk alat tulis kantor toko kamu.</p>
+                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Daftar Produk</h2>
+                        <p class="text-sm text-slate-500 mt-1">Kelola produk ATK, Kerupuk, Voucher, dan daftar tarif Konter {{ $storeSetting->nama_toko ?? 'Rizal Cell' }}.</p>
                     </div>
                     <a href="{{ route('admin.product.create') }}"
                        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-blue-500/20 transition-all duration-200 hover:shadow-lg self-start sm:self-auto">
@@ -185,8 +203,8 @@
                                 <thead>
                                     <tr class="bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500 uppercase tracking-wider">
                                         <th class="px-6 py-4">Produk</th>
-                                        <th class="px-6 py-4">Kategori</th>
-                                        <th class="px-6 py-4">Harga</th>
+                                        <th class="px-6 py-4">Divisi & Kategori</th>
+                                        <th class="px-6 py-4">Harga & Modal</th>
                                         <th class="px-6 py-4">Stok</th>
                                         <th class="px-6 py-4">Status</th>
                                         <th class="px-6 py-4 text-right">Aksi</th>
@@ -213,15 +231,32 @@
                                             </div>
                                         </td>
                                         <td class="px-6 py-4">
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
-                                                {{ $product->category->nama }}
-                                            </span>
-                                        </td>
-                                        <td class="px-6 py-4 font-bold text-slate-900">
-                                            {{ $product->hargaFormatted() }}
+                                            <div class="flex flex-col items-start gap-1">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border {{ $product->category->divisiBadgeClass() }}">
+                                                    {{ $product->category->divisiLabel() }}
+                                                </span>
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
+                                                    {{ $product->category->nama }}
+                                                </span>
+                                            </div>
                                         </td>
                                         <td class="px-6 py-4">
-                                            @if($product->stok === 0)
+                                            <p class="font-bold text-slate-900">{{ $product->hargaFormatted() }} <span class="text-[11px] font-normal text-slate-400">/{{ $product->satuan ?? 'pcs' }}</span></p>
+                                            @if(($product->harga_modal ?? 0) > 0)
+                                                <p class="text-[11px] text-slate-400 mt-0.5">
+                                                    Modal {{ $product->hargaModalFormatted() }} ·
+                                                    <span class="text-emerald-600 font-semibold">+{{ $product->labaSatuanFormatted() }}</span>
+                                                </p>
+                                            @else
+                                                <p class="text-[11px] text-slate-300 mt-0.5">Modal belum diisi</p>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            @if($product->isLayananKonter())
+                                                <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 px-2.5 py-1 rounded-lg text-xs font-bold border border-purple-200">
+                                                    Layanan Konter
+                                                </span>
+                                            @elseif($product->stok === 0)
                                                 <span class="inline-flex items-center gap-1 bg-red-50 text-red-600 px-2.5 py-1 rounded-lg text-xs font-bold border border-red-100">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                                                     Habis
@@ -229,12 +264,12 @@
                                             @elseif($product->stokMenipis())
                                                 <span class="inline-flex items-center gap-1 bg-orange-50 text-orange-600 px-2.5 py-1 rounded-lg text-xs font-bold border border-orange-100">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
-                                                    {{ $product->stok }} (menipis)
+                                                    {{ $product->stok }} {{ $product->satuan ?? 'pcs' }} (menipis)
                                                 </span>
                                             @else
                                                 <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-lg text-xs font-bold border border-emerald-100">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                    {{ $product->stok }}
+                                                    {{ $product->stok }} {{ $product->satuan ?? 'pcs' }}
                                                 </span>
                                             @endif
                                         </td>

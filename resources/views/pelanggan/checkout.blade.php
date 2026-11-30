@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Konfirmasi Pembayaran — ChoiATK</title>
+    <title>Konfirmasi Pembayaran — Rizal Cell</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -51,12 +51,22 @@
                 </div>
 
                 {{-- Main Form Terintegrasi State Alpine + Modal Konfirmasi --}}
+                @php
+                    $minBelanja = $storeSetting?->min_belanja_antar ?? 10000;
+                    $antarAktif = $storeSetting?->is_antar_aktif ?? true;
+                    $tokoBuka = $storeSetting?->is_toko_buka ?? true;
+                    $areaList = $storeSetting?->areaAntarList() ?? ['Pangauban Silih Asih', 'Griya Asih Pangauban'];
+                    $statusAntarNow = $storeSetting?->statusAntarSaatIni() ?? ['pesan' => ''];
+                @endphp
                 <div x-data="{
                          delivery: 'ambil',
                          payment: 'cash',
                          totalBelanja: {{ $totalBelanja }},
+                         minBelanja: {{ (int) $minBelanja }},
+                         antarAktif: {{ $antarAktif ? 'true' : 'false' }},
+                         tokoBuka: {{ $tokoBuka ? 'true' : 'false' }},
                          confirmModal: false,
-                         get bisaDiantar() { return this.totalBelanja >= 10000 }
+                         get bisaDiantar() { return this.tokoBuka && this.antarAktif && this.totalBelanja >= this.minBelanja }
                      }">
 
                     <form action="{{ route('pelanggan.checkout.store') }}" method="POST" id="checkoutForm" @submit.prevent="confirmModal = true">
@@ -142,18 +152,36 @@
                                             <span>Layanan antar terkunci. Total keranjang belanja Anda saat ini (<strong class="text-slate-900">Rp {{ number_format($totalBelanja, 0, ',', '.') }}</strong>) belum mencapai batas minimal Rp 10.000.</span>
                                         </div>
 
-                                        {{-- Batas Wilayah Pengantaran Lokal (Hanya Muncul Jika Diantar) --}}
-                                        <div x-show="delivery === 'diantar' && bisaDiantar" x-cloak x-transition class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 text-xs text-blue-800 space-y-1">
+                                        {{-- Batas Wilayah & Jadwal Pengantaran Lokal (Hanya Muncul Jika Diantar) --}}
+                                        <div x-show="delivery === 'diantar' && bisaDiantar" x-cloak x-transition class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 text-xs text-blue-800 space-y-2">
                                             <div class="flex items-center gap-2 font-bold">
                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4 text-blue-600 shrink-0">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.083 1.083l-.02.041m-1.104-1.104l.02-.041m1.104 1.104l-.041.02M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25s-7.5-4.108-7.5-11.25a7.5 7.5 0 1115 0z" />
                                                 </svg>
-                                                <span>Informasi Wilayah Pengantaran Kurir</span>
+                                                <span>Info Jadwal & Area Pengantaran</span>
                                             </div>
                                             <p class="pl-6 leading-relaxed text-slate-600">
-                                                Layanan kurir eksklusif mengantar ke wilayah <strong class="text-slate-900">Perumahan Pangauban Silih Asih</strong> (Maks. 2 KM). Jika Anda berada di luar area, hubungi WhatsApp Admin di <strong class="text-blue-700">0812-1319-2110</strong> sebelum memesan.
+                                                {{ $statusAntarNow['pesan'] }}
                                             </p>
+                                            <div class="pl-6 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                                <div>
+                                                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Perumahan *</label>
+                                                    <select name="area_perumahan" :required="delivery === 'diantar'"
+                                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                                                        @foreach($areaList as $area)
+                                                            <option value="{{ $area }}" {{ old('area_perumahan', auth()->user()->area_perumahan) === $area ? 'selected' : '' }}>{{ $area }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Blok / Nomor Rumah *</label>
+                                                    <input type="text" name="alamat_antar" :required="delivery === 'diantar'"
+                                                        value="{{ old('alamat_antar', auth()->user()->alamat) }}"
+                                                        placeholder="Contoh: Blok C4 No. 12"
+                                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                                                </div>
+                                            </div>
                                         </div>
 
                                         {{-- INFORMASI ALAMAT TOKO (Hanya Muncul Jika Ambil Sendiri) --}}
@@ -163,21 +191,21 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25s-7.5-4.108-7.5-11.25a7.5 7.5 0 1115 0z" />
                                                 </svg>
-                                                <span>Lokasi Pengambilan Barang (Toko ChoiATK)</span>
+                                                <span>Lokasi Pengambilan Barang (Toko Rizal Cell)</span>
                                             </div>
                                             <p class="pl-6 leading-relaxed text-slate-600">
                                                 Silakan ambil pesanan Anda langsung di lokasi kami: <strong class="text-slate-900">Perumahan Pangauban Silih Asih Blok L-10, Jl. Mawar, Kec. Batujajar, Kab. Bandung Barat.</strong>
                                             </p>
                                         </div>
 
-                                        {{-- Input Alamat / Catatan Dinamis --}}
+                                        {{-- Input Catatan Tambahan --}}
                                         <div>
                                             <label id="label-catatan" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
-                                                <span x-text="delivery === 'diantar' ? 'Alamat Lengkap Rumah' : 'Catatan Tambahan Kasir'"></span>
+                                                Catatan Tambahan <span class="text-slate-300 font-normal normal-case">(opsional)</span>
                                             </label>
-                                            <textarea name="catatan" id="catatan" rows="3" required
-                                                :placeholder="delivery === 'diantar' ? 'TULIS NOMOR RUMAH / BLOK ANDA. Contoh: Perum Pangauban Silih Asih, Blok C3 No. 12.' : 'Contoh: Tolong barangnya dipisah plastik, diambil sepulang sekolah...'"
-                                                class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-slate-300 resize-none transition"></textarea>
+                                            <textarea name="catatan" id="catatan" rows="2"
+                                                placeholder="Contoh: Tolong barangnya dipisah plastik, rumah pagar hitam..."
+                                                class="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder:text-slate-300 resize-none transition">{{ old('catatan') }}</textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -193,14 +221,24 @@
                                         <h3 class="text-sm font-bold text-slate-900">2. Metode Pembayaran</h3>
                                     </div>
                                     <div class="p-6">
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                             <label class="flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition"
-                                                   :class="payment === 'cash' ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/10' : 'border-slate-200 hover:bg-slate-50'">
+                                                   :class="payment === 'cash' ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/10' : 'border-slate-200 hover:bg-slate-50'">
                                                 <input type="radio" name="metode_bayar" value="cash" x-model="payment"
-                                                    class="w-4 h-4 text-blue-600 focus:ring-blue-500 border-slate-300">
+                                                    class="w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-slate-300">
                                                 <div>
                                                     <span class="text-sm font-bold text-slate-900 block">Cash / Tunai</span>
-                                                    <span class="text-xs text-slate-400" x-text="delivery === 'ambil' ? 'Bayar cash di meja kasir' : 'Bayar cash di tempat (COD)'"></span>
+                                                    <span class="text-xs text-slate-400" x-text="delivery === 'ambil' ? 'Bayar di kasir' : 'Bayar COD'"></span>
+                                                </div>
+                                            </label>
+
+                                            <label class="flex items-center gap-3 p-4 rounded-xl border cursor-pointer transition"
+                                                   :class="payment === 'transfer' ? 'border-sky-500 bg-sky-50/40 ring-2 ring-sky-500/10' : 'border-slate-200 hover:bg-slate-50'">
+                                                <input type="radio" name="metode_bayar" value="transfer" x-model="payment"
+                                                    class="w-4 h-4 text-sky-600 focus:ring-sky-500 border-slate-300">
+                                                <div>
+                                                    <span class="text-sm font-bold text-slate-900 block">Transfer</span>
+                                                    <span class="text-xs text-slate-400">Transfer / QRIS</span>
                                                 </div>
                                             </label>
 
@@ -210,7 +248,7 @@
                                                     class="w-4 h-4 text-amber-500 focus:ring-amber-400 border-slate-300">
                                                 <div>
                                                     <span class="text-sm font-bold text-slate-900 block">Hutang / Bon</span>
-                                                    <span class="text-xs text-slate-400" x-text="delivery === 'ambil' ? 'Ambil barang, catat bon digital' : 'Kurir antar barang, tagihan masuk buku bon'"></span>
+                                                    <span class="text-xs text-slate-400">Catat buku bon</span>
                                                 </div>
                                             </label>
                                         </div>
