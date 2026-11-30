@@ -144,12 +144,14 @@ class TitipKerupukController extends Controller
         $titipSebelumnya = $warung->stokSedangDititip();
         $riwayatWarung = $warung->kunjungans->take(6);
 
-        // Prioritaskan produk divisi kerupuk, lalu produk fisik lainnya
+        // Hanya tampilkan produk dari divisi Kerupuk saja
         $produkKerupuk = Product::with('category')
             ->where('tipe_produk', 'fisik')
-            ->get()
-            ->sortBy(fn (Product $p) => ($p->category?->divisi === 'kerupuk' ? '0_' : '1_') . $p->nama)
-            ->values();
+            ->whereHas('category', function ($q) {
+                $q->where('divisi', 'kerupuk');
+            })
+            ->orderBy('nama')
+            ->get();
 
         return view('admin.titip-kerupuk.kunjungan', compact(
             'warung',
